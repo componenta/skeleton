@@ -165,7 +165,7 @@
             "version": "2.1.0"
         },
         "componenta/http": {
-            "ref": "a4b90369be0e5a63ee1cc0572f74762ed0794d34",
+            "ref": "492acdea36522be0989a4c79e96e2b07cf46c2eb",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -270,7 +270,7 @@
             }
         },
         "componenta/http-responder": {
-            "ref": "23d049ab6f69032fa9d4741c8ee532bad504e5c7",
+            "ref": "cea7ffc0c7ed096c2085281e6f6ff475e58713f2",
             "version": "2.1.0",
             "test": {
                 "runner": "pest",
