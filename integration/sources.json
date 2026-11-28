@@ -186,6 +186,23 @@
                 ]
             }
         },
+        "componenta/http-cache": {
+            "ref": "056500e187dae7b7ef84a8997815037734cc4592",
+            "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--no-configuration",
+                    "--bootstrap=vendor/autoload.php",
+                    "tests",
+                    "--display-deprecations",
+                    "--display-notices",
+                    "--display-phpunit-notices",
+                    "--fail-on-phpunit-notice",
+                    "--fail-on-deprecation"
+                ]
+            }
+        },
         "componenta/http-cors-middleware": {
             "ref": "2a0029d4ad1c597f2cd16b6de6aa2fc7ad737ae3",
             "version": "4.0.0",
