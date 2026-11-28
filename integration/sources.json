@@ -165,7 +165,7 @@
             "version": "2.1.0"
         },
         "componenta/http": {
-            "ref": "72496d41bcba0e8af2df3682bbdf5280e6686066",
+            "ref": "a1a4bf0b2885dbc6953a7569d48a8a4ca7f65532",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -187,7 +187,7 @@
             }
         },
         "componenta/http-cache": {
-            "ref": "032d426eaf3d759d2b761bc0eeabfa8bf0ac1ad8",
+            "ref": "f0dc7b50be45753df7a45dc37dff882304e99dec",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
