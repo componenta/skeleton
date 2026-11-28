@@ -270,7 +270,7 @@
             }
         },
         "componenta/http-responder": {
-            "ref": "386c623a589249383c277b8f1b2bbe10a83a6495",
+            "ref": "23d049ab6f69032fa9d4741c8ee532bad504e5c7",
             "version": "2.1.0",
             "test": {
                 "runner": "pest",
