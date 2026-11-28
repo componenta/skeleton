@@ -55,7 +55,7 @@
             "version": "2.0.0"
         },
         "componenta/auth-jwt": {
-            "ref": "60fb025a52682e7a1fd5378b6cf1a040abdf6d7e",
+            "ref": "d90a5c0e840e09950185924b6ac32bc1434d8efb",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
