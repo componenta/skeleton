@@ -175,7 +175,7 @@ ENV;
         'componenta/validation' => '^3.2.0',
         'componenta/validation-app' => '^4.0.0',
         'componenta/error-handler-app' => '^2.0.0',
-        'componenta/http' => '^1.0',
+        'componenta/http' => '^2.0',
         'componenta/http-body-parsing-middleware' => '^1.2.0',
         'componenta/http-psr' => '^1.2.0',
         'componenta/http-psr-nyholm' => '^1.2.0',
