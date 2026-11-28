@@ -46,6 +46,72 @@
             "ref": "482acfddffa3b1b85e982d1bf4ab6c007d084a8a",
             "version": "1.0.0"
         },
+        "componenta/auth": {
+            "ref": "e2daf82df5afc0f0a78ff2f81a2ad2988b50508b",
+            "version": "4.0.0"
+        },
+        "componenta/auth-http": {
+            "ref": "a2bbbf099fe4ae07aacb499da9265f03115a14f6",
+            "version": "2.0.0"
+        },
+        "componenta/auth-jwt": {
+            "ref": "dc2d117edc0d91cd0e7fc9b1f86767fcf977f331",
+            "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/auth-recovery-code": {
+            "ref": "72c6f4809496b00f9311d120f3bc4113c9cbc141",
+            "version": "3.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/auth-remember-me": {
+            "ref": "013bdf95c9a8f8a65c0b33325ffea167d8bbc8fb",
+            "version": "3.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/auth-session": {
+            "ref": "897ea94cbac92c34c4bdbefa76a07f23a509f5cd",
+            "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/auth-session-database": {
+            "ref": "788b2b1cd360b05ab340a30a6fd65b2db333ddaf",
+            "version": "2.0.0"
+        },
+        "componenta/auth-session-http": {
+            "ref": "f4ff2542928bd44ea39b7249d676cfc15abcfcd9",
+            "version": "3.0.0"
+        },
+        "componenta/auth-token": {
+            "ref": "7002738e336798da54734ccca14e90e6669ff06d",
+            "version": "1.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/caster": {
             "ref": "383455d00c5ab8a1067b4916e11d11dae7c4a58c",
             "version": "1.0.0"
@@ -214,7 +280,7 @@
             }
         },
         "componenta/http-csrf-middleware": {
-            "ref": "92dbf833a6b4a5364e62e12be1033b46f56f57c0",
+            "ref": "80a8fe7ae3748ece5254e680abe225fd5b1454a7",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
@@ -350,6 +416,17 @@
             "ref": "49553032c7fb3a4d029405b94b6a713e612d8d56",
             "version": "4.0.0"
         },
+        "componenta/random-token": {
+            "ref": "72b05e75471e7aac52d16077455551a61a36af96",
+            "version": "1.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist",
+                    "--compact"
+                ]
+            }
+        },
         "componenta/reflection": {
             "ref": "f19a363e9e09a9d32f60c768f16e02fd8c93b631",
             "version": "3.0.0"
@@ -381,8 +458,16 @@
             "version": "1.0.0"
         },
         "componenta/session": {
-            "ref": "ef598b0396579602ae38091a2b840fa8c6534626",
-            "version": "1.0.0"
+            "ref": "72736c5e96e81fd98d39905e044f8fecd3f38780",
+            "version": "1.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--no-configuration",
+                    "--bootstrap=vendor/autoload.php",
+                    "tests"
+                ]
+            }
         },
         "componenta/skeleton": {
             "ref": "refactor/unified-application-build-2026-11-27",
