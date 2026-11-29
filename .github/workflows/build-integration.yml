@@ -22,7 +22,7 @@ on:
         required: false
         type: string
   push:
-    branches: [refactor/unified-reflection]
+    branches: [refactor/unified-reflection, audit/unified-reflection-latest-2026-11-29]
   pull_request:
 
 permissions:

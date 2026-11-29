@@ -208,8 +208,15 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "82b2c0b7eabc8341eebd0711ca0b469fb73e064d",
-            "version": "6.0.0"
+            "ref": "d77bb776b03c7de3537afbf7cb8003fe951f29d2",
+            "version": "6.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml",
+                    "--compact"
+                ]
+            }
         },
         "componenta/error-handler": {
             "ref": "e64d450cc893b209e7e4db4f27473fbe2cff8465",
@@ -428,8 +435,15 @@
             }
         },
         "componenta/reflection": {
-            "ref": "6e3cae03ccba2548b648e0d679ce83585a6eb177",
-            "version": "3.1.0"
+            "ref": "6016297f85764763457489d81b51132a1c986002",
+            "version": "3.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml",
+                    "--compact"
+                ]
+            }
         },
         "componenta/router": {
             "ref": "48f0478f32cef8309328cbc73b6436142b4545af",
