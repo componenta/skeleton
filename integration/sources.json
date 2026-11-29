@@ -133,7 +133,7 @@
             "version": "4.0.0"
         },
         "componenta/cqrs": {
-            "ref": "60beec76f7fb650a34575480a318acdb64673a61",
+            "ref": "0228a0112ff8cb4459564d017e241c3df9d8fd77",
             "version": "5.0.0"
         },
         "componenta/cqrs-app": {
@@ -208,7 +208,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "1997d53d9977e1c3d195902e225b4d298a3087e7",
+            "ref": "82b2c0b7eabc8341eebd0711ca0b469fb73e064d",
             "version": "6.0.0"
         },
         "componenta/error-handler": {
@@ -368,7 +368,7 @@
             "version": "1.1.1"
         },
         "componenta/interceptor": {
-            "ref": "def1cca3e151f1873c9bc6ba5d77f111ccc47cf9",
+            "ref": "5d8a1a80738a34b6a123ead57db43d1e45e5cd85",
             "version": "4.0.0"
         },
         "componenta/interceptor-app": {
