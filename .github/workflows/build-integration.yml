@@ -22,7 +22,7 @@ on:
         required: false
         type: string
   push:
-    branches: [refactor/unified-application-build-2026-11-27]
+    branches: [refactor/unified-reflection]
   pull_request:
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: componenta/skeleton
-          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'refactor/unified-application-build-2026-11-27' }}
+          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'refactor/unified-reflection' }}
           persist-credentials: false
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2

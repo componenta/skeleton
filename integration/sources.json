@@ -133,7 +133,7 @@
             "version": "4.0.0"
         },
         "componenta/cqrs": {
-            "ref": "9d3da0fcb8a0d59d9639d2c5da2adb942dc7953f",
+            "ref": "b930f687f492472f6656559bed1ea2f1df3d53e0",
             "version": "5.0.0"
         },
         "componenta/cqrs-app": {
@@ -208,7 +208,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "e203077d12048936f078d37d1cf3badd661e1716",
+            "ref": "d0539da96723a8875b521d24a06676dba48e9639",
             "version": "6.0.0"
         },
         "componenta/error-handler": {
@@ -368,7 +368,7 @@
             "version": "1.1.1"
         },
         "componenta/interceptor": {
-            "ref": "418fb14551e3190b8e5e8595b52fcf82da4712e5",
+            "ref": "2e8d124e611cbcbff8cf4e8ad16d71baff6d6b14",
             "version": "4.0.0"
         },
         "componenta/interceptor-app": {
@@ -428,11 +428,11 @@
             }
         },
         "componenta/reflection": {
-            "ref": "f19a363e9e09a9d32f60c768f16e02fd8c93b631",
-            "version": "3.0.0"
+            "ref": "6e3cae03ccba2548b648e0d679ce83585a6eb177",
+            "version": "3.1.0"
         },
         "componenta/router": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "2d7553ac3a7e7242b9d96e87c0ed706afc5755c5",
             "version": "4.0.0",
             "test": {
                 "runner": "pest",
