@@ -173,7 +173,38 @@ try {
         if ($project !== $base) {
             $entries[] = ['root' => $project, 'manifest' => readJson($project . '/composer.json')];
         }
-        installTestBootstrap($project, $work . '/vendor', $entries);
+        if (($suite['nativeComposer'] ?? false) === true) {
+            if ($project !== $base) {
+                throw new RuntimeException('Native Composer mode requires a package-root test suite.');
+            }
+            // Some tooling tests launch their own Pest mutation subprocesses.
+            // Their project needs native Composer plugin/bootstrap metadata, not
+            // only the cross-package autoloader that ordinary tests can share.
+            // Keep its dependencies pinned to these same source snapshots.
+            $projectRepository = [
+                'type' => 'path',
+                'url' => '../*',
+                'options' => ['symlink' => true, 'versions' => $versions],
+            ];
+            $nativeLog = $work . '/logs/' . $suite['name'] . '-composer.log';
+            command([
+                'composer', 'config', 'repositories.componenta-sources',
+                json_encode($projectRepository, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+            ], $project, $nativeLog);
+            command([
+                'composer', 'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts',
+            ], $project, $nativeLog);
+            command(['composer', 'check-platform-reqs', '--no-interaction'], $project, $nativeLog);
+            $nativeLock = readJson($project . '/composer.lock');
+            foreach (array_merge($nativeLock['packages'], $nativeLock['packages-dev'] ?? []) as $nativePackage) {
+                $name = $nativePackage['name'];
+                if (isset($versions[$name]) && $nativePackage['version'] !== $versions[$name]) {
+                    throw new RuntimeException('Native test bootstrap selected another source version: ' . $name);
+                }
+            }
+        } else {
+            installTestBootstrap($project, $work . '/vendor', $entries);
+        }
         $junit = $work . '/logs/' . $suite['name'] . '.xml';
         $log = $work . '/logs/' . $suite['name'] . '.log';
         $binary = $suite['runner'] === 'pest' ? $project . '/vendor/pestphp/pest/bin/pest' : $work . '/vendor/phpunit/phpunit/phpunit';

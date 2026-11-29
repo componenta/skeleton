@@ -215,7 +215,8 @@
                 "args": [
                     "--configuration=phpunit.xml",
                     "--compact"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/error-handler": {
