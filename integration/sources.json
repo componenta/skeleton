@@ -133,7 +133,7 @@
             "version": "4.0.0"
         },
         "componenta/cqrs": {
-            "ref": "b930f687f492472f6656559bed1ea2f1df3d53e0",
+            "ref": "60beec76f7fb650a34575480a318acdb64673a61",
             "version": "5.0.0"
         },
         "componenta/cqrs-app": {
@@ -208,7 +208,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "d0539da96723a8875b521d24a06676dba48e9639",
+            "ref": "1997d53d9977e1c3d195902e225b4d298a3087e7",
             "version": "6.0.0"
         },
         "componenta/error-handler": {
@@ -368,7 +368,7 @@
             "version": "1.1.1"
         },
         "componenta/interceptor": {
-            "ref": "2e8d124e611cbcbff8cf4e8ad16d71baff6d6b14",
+            "ref": "def1cca3e151f1873c9bc6ba5d77f111ccc47cf9",
             "version": "4.0.0"
         },
         "componenta/interceptor-app": {
@@ -432,7 +432,7 @@
             "version": "3.1.0"
         },
         "componenta/router": {
-            "ref": "2d7553ac3a7e7242b9d96e87c0ed706afc5755c5",
+            "ref": "48f0478f32cef8309328cbc73b6436142b4545af",
             "version": "4.0.0",
             "test": {
                 "runner": "pest",
