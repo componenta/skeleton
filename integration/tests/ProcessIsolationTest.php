@@ -126,6 +126,29 @@ final class ProcessIsolationTest extends TestCase
         self::assertSame(file_get_contents($source . '/Original.php'), file_get_contents($this->root . '/aliased-copy/InternalLink.php'));
     }
 
+    public function testPackageBootstrapExposesTheSharedComposerFilesThroughItsOwnVendor(): void
+    {
+        $project = $this->root . '/package-suite';
+        $vendor = $this->root . '/shared-vendor';
+        mkdir($project);
+        mkdir($vendor . '/composer', 0700, true);
+        mkdir($vendor . '/pestphp/pest/bin', 0700, true);
+        file_put_contents($vendor . '/autoload.php', '<?php return new stdClass();');
+        file_put_contents($vendor . '/composer/autoload_files.php', '<?php return ["origin" => __DIR__];');
+        file_put_contents($vendor . '/pestphp/pest/bin/pest', '<?php // entrypoint');
+
+        $inputs = [['root' => $project, 'manifest' => []]];
+        installTestBootstrap($project, $vendor, $inputs);
+        self::assertTrue(is_link($project . '/vendor/composer'));
+        self::assertFileExists($project . '/vendor/composer/autoload_files.php');
+        $metadata = require $project . '/vendor/composer/autoload_files.php';
+        self::assertSame(realpath($vendor . '/composer'), $metadata['origin']);
+
+        // A repeated bootstrap must retain exactly the same selected graph.
+        installTestBootstrap($project, $vendor, $inputs);
+        self::assertSame(realpath($vendor . '/composer'), realpath($project . '/vendor/composer'));
+    }
+
     private function composerProject(string $name, array $require = []): string
     {
         $path = $this->root . '/' . $name;

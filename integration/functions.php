@@ -188,6 +188,23 @@ function intersection(array $constraints): string
 function installTestBootstrap(string $project, string $vendor, array $manifests): void
 {
     directory($project . '/vendor/pestphp/pest/bin');
+    // A package-local autoload entry point must also expose Composer's generated
+    // metadata. Some subprocess contract tests read autoload_files.php directly.
+    // Resolve the original Composer directory instead of copying its generated
+    // PHP files: those contain __DIR__-relative paths to the shared source graph.
+    $composerMetadata = $project . '/vendor/composer';
+    $composerSource = $vendor . '/composer';
+    if (!is_dir($composerSource)) {
+        throw new RuntimeException('Shared Composer metadata directory is missing.');
+    }
+    if (is_link($composerMetadata)) {
+        if (realpath($composerMetadata) !== realpath($composerSource)) {
+            throw new RuntimeException('Package Composer metadata points to a different dependency graph.');
+        }
+    } elseif (file_exists($composerMetadata) || !symlink($composerSource, $composerMetadata)) {
+        throw new RuntimeException('Cannot link package Composer metadata to the shared dependency graph.');
+    }
+
     $code = "<?php\ndeclare(strict_types=1);\n\$loader = require " . var_export($vendor . '/autoload.php', true) . ";\n";
     foreach ($manifests as $entry) {
         $root = $entry['root'];
