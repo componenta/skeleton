@@ -9,9 +9,12 @@ set_error_handler(static function (int $level, string $message, string $file, in
     throw new ErrorException($message, 0, $level, $file, $line);
 });
 
+require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/presets.php';
+
 /** Exercise the public installer in its own disposable project directory. */
-[$script, $workspace, $preset] = $argv;
-if (!in_array($preset, ['web', 'api', 'cli'], true)) {
+[, $workspace, $preset] = $argv;
+if (!array_key_exists($preset, INTEGRATION_PRESETS)) {
     throw new InvalidArgumentException('Unsupported preset gate.');
 }
 require $workspace . '/vendor/autoload.php';
@@ -26,7 +29,7 @@ $entries = new RecursiveIteratorIterator(
     new RecursiveCallbackFilterIterator(
         new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
         static function (SplFileInfo $entry) use ($source): bool {
-            $path = substr($entry->getPathname(), strlen($source) + 1);
+            $path = substr(filesystemPath($entry->getPathname()), strlen($source) + 1);
 
             return !in_array($path, ['vendor', '.git', '.phpunit.cache', 'integration/.work'], true);
         },
@@ -34,7 +37,7 @@ $entries = new RecursiveIteratorIterator(
     RecursiveIteratorIterator::SELF_FIRST,
 );
 foreach ($entries as $entry) {
-    $path = $target . substr($entry->getPathname(), strlen($source));
+    $path = $target . substr(filesystemPath($entry->getPathname()), strlen($source));
     if ($entry->isLink()) {
         symlink(readlink($entry->getPathname()), $path);
     } elseif ($entry->isDir()) {
@@ -44,38 +47,10 @@ foreach ($entries as $entry) {
     }
 }
 
-chdir($target);
-require $target . '/installer/Installer.php';
-$io = $preset === 'web'
-    ? new Composer\IO\NullIO()
-    : new class ($preset) extends Composer\IO\NullIO {
-        public function __construct(private readonly string $preset)
-        {
-        }
-
-        public function isInteractive(): bool
-        {
-            return true;
-        }
-
-        public function ask($question, $default = null)
-        {
-            return str_starts_with($question, 'Choose application preset')
-                ? match ($this->preset) { 'api' => '2', 'cli' => '3' }
-                : $default;
-        }
-    };
-$composer = Composer\Factory::create($io, disablePlugins: true, disableScripts: true);
-Installer::install(new Composer\Script\Event('post-root-package-install', $composer, $io));
-$generated = json_decode(file_get_contents($target . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+installPreset($target, $preset);
+$generated = verifyPreset($target, $preset);
 copy($target . '/composer.json', $target . '/composer.generated.json');
 
-// Detect an accidental menu/default change instead of silently testing another preset.
-$hasHttp = isset($generated['require']['componenta/app-http']);
-$hasTemplates = isset($generated['require']['componenta/templater-app']);
-if ($hasHttp !== ($preset !== 'cli') || $hasTemplates !== ($preset === 'web')) {
-    throw new RuntimeException('Installer did not generate the expected ' . $preset . ' preset.');
-}
 $workspaceManifest = json_decode(file_get_contents($workspace . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
 $generated['repositories'] = [[
     'type' => 'path', 'url' => $workspace . '/sources/*',

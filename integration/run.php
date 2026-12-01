@@ -23,38 +23,41 @@ try {
     if (PHP_VERSION_ID < 80513) {
         throw new RuntimeException('PHP 8.5.13 or newer is required.');
     }
-    $options = getopt('', ['sources:', 'work:', 'help']);
+    $options = getopt('', ['sources:', 'inventory:', 'work:', 'help']);
     if (isset($options['help'])) {
-        echo "Usage: php integration/run.php [--sources=/absolute/path/to/repos] [--work=/new/workspace]\n";
+        echo "Usage: php integration/run.php [--sources=/absolute/path/to/repos [--inventory=/path/to/sources.json]] [--work=/new/workspace]\n";
         exit(0);
     }
-    $inventory = readJson(__DIR__ . '/sources.json');
     $local = isset($options['sources']) ? realpath($options['sources']) : null;
-    if (isset($options['sources']) && $local === false) {
+    if (isset($options['sources']) && ($local === false || !is_dir($local))) {
         throw new RuntimeException('Local source directory does not exist.');
     }
-    $work = $options['work'] ?? (__DIR__ . '/.work/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4)));
-    if (!str_starts_with($work, '/') || file_exists($work)) {
-        throw new RuntimeException('--work must be a new absolute directory.');
+    if ($local === null && isset($options['inventory'])) {
+        throw new RuntimeException('--inventory is supported with local sources only.');
     }
-    if (in_array('..', explode('/', $work), true)) {
-        throw new RuntimeException('Workspace paths must not contain parent-directory traversal.');
-    }
-    $work = canonicalNewPath($work);
+    $inventoryFile = $options['inventory'] ?? (__DIR__ . '/sources.json');
+    $inventory = readJson($inventoryFile);
+    $report['inventorySha256'] = hash_file('sha256', $inventoryFile);
+    $work = newWorkspacePath($options['work'] ?? (__DIR__ . '/.work/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4))));
     if ($local !== null) {
         // A sources directory may contain aliases to checkouts elsewhere. Protect
         // each physical input root before creating even the workspace log directory.
         $sourceRoots = [$local];
-        foreach (array_keys($inventory['sources']) as $name) {
-            $root = realpath($local . '/' . substr($name, strlen('componenta/')));
+        foreach ($inventory['sources'] as $name => $spec) {
+            $short = substr($name, strlen('componenta/'));
+            $directory = $spec['directory'] ?? $short;
+            if (preg_match('/\A[a-z0-9][a-z0-9-]*\z/D', $directory) !== 1) {
+                throw new RuntimeException('Invalid local directory in inventory for ' . $name);
+            }
+            $root = realpath($local . '/' . $directory);
             if ($root !== false && is_dir($root)) {
                 $sourceRoots[] = $root;
             }
         }
         $skeleton = realpath($local . '/skeleton');
-        $insideBuildWorkspace = $skeleton !== false && str_starts_with($work, $skeleton . '/integration/.work/');
+        $insideBuildWorkspace = $skeleton !== false && pathIsInside($work, $skeleton . '/integration/.work');
         foreach (array_unique($sourceRoots) as $root) {
-            if (str_starts_with($work, rtrim($root, '/') . '/')
+            if (pathIsInside($work, $root)
                 && !($insideBuildWorkspace && ($root === $local || $root === $skeleton))) {
                 throw new RuntimeException('A local workspace must be outside the input checkouts or inside Skeleton integration/.work/.');
             }
@@ -69,7 +72,12 @@ try {
     if (($overrideRepo === null) !== ($overrideRef === null)) {
         throw new RuntimeException('Set COMPONENTA_REPOSITORY and COMPONENTA_REVISION together.');
     }
-    if ($overrideRepo !== null && (!isset($inventory['sources'][$overrideRepo]) || !validRef($overrideRef))) {
+    $overridePackage = $overrideRepo;
+    if ($overrideRepo !== null && !isset($inventory['sources'][$overrideRepo])) {
+        $overridePackage = array_find_key($inventory['sources'], static fn (array $source): bool =>
+            ($source['repository'] ?? null) === $overrideRepo);
+    }
+    if ($overrideRepo !== null && ($overridePackage === null || !validRef($overrideRef))) {
         throw new RuntimeException('Caller repository or revision is not in the allowed source inventory.');
     }
     if ($local !== null && $overrideRepo !== null) {
@@ -78,21 +86,23 @@ try {
     $manifests = [];
     $sourceLock = ['format' => 1, 'mode' => $local !== null ? 'local-copy' : 'remote', 'sources' => []];
     foreach ($inventory['sources'] as $name => $spec) {
+        $repository = $spec['repository'] ?? $name;
         if (preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
+            || preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $repository) !== 1
             || !validRef($spec['ref']) || preg_match('/\A\d+\.\d+\.\d+\z/D', $spec['version']) !== 1) {
             throw new RuntimeException('Invalid source specification for ' . $name);
         }
         $short = substr($name, strlen('componenta/'));
         $destination = $work . '/sources/' . $short;
         $log = $work . '/logs/source-' . $short . '.log';
-        $ref = $name === $overrideRepo ? $overrideRef : $spec['ref'];
+        $ref = $name === $overridePackage ? $overrideRef : $spec['ref'];
         if ($local !== null) {
-            $metadata = copySource($local . '/' . $short, $destination, $log);
+            $metadata = copySource($local . '/' . ($spec['directory'] ?? $short), $destination, $log);
         } else {
             $clone = $work . '/checkouts/' . $short;
             directory($clone);
             command(['git', 'init', '--quiet'], $clone, $log);
-            command(['git', 'remote', 'add', 'origin', 'https://github.com/' . $name . '.git'], $clone, $log);
+            command(['git', 'remote', 'add', 'origin', 'https://github.com/' . $repository . '.git'], $clone, $log);
             command(['git', 'fetch', '--depth=1', '--no-tags', 'origin', $ref], $clone, $log);
             command(['git', 'checkout', '--quiet', '--detach', 'FETCH_HEAD'], $clone, $log);
             $metadata = copySource($clone, $destination, $log);
@@ -147,10 +157,10 @@ try {
         ],
     ]);
     $composerLog = $work . '/logs/composer.log';
-    $report['composer'] = trim(command(['composer', '--version', '--no-ansi'], $work, $composerLog)['output']);
+    $report['composer'] = trim(command(composerCommand('--version', '--no-ansi'), $work, $composerLog)['output']);
     echo "Resolving the complete runtime and tested-package development requirements...\n";
-    command(['composer', 'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts'], $work, $composerLog);
-    command(['composer', 'check-platform-reqs', '--no-interaction'], $work, $composerLog);
+    command(composerCommand('update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts'), $work, $composerLog);
+    command(composerCommand('check-platform-reqs', '--no-interaction'), $work, $composerLog);
     $lock = readJson($work . '/composer.lock');
     $report['installedPackages'] = count($lock['packages']) + count($lock['packages-dev'] ?? []);
     $report['composerLockSha256'] = hash_file('sha256', $work . '/composer.lock');
@@ -187,14 +197,14 @@ try {
                 'options' => ['symlink' => true, 'versions' => $versions],
             ];
             $nativeLog = $work . '/logs/' . $suite['name'] . '-composer.log';
-            command([
-                'composer', 'config', 'repositories.componenta-sources',
+            command(composerCommand(
+                'config', 'repositories.componenta-sources',
                 json_encode($projectRepository, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            ], $project, $nativeLog);
-            command([
-                'composer', 'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts',
-            ], $project, $nativeLog);
-            command(['composer', 'check-platform-reqs', '--no-interaction'], $project, $nativeLog);
+            ), $project, $nativeLog);
+            command(composerCommand(
+                'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts',
+            ), $project, $nativeLog);
+            command(composerCommand('check-platform-reqs', '--no-interaction'), $project, $nativeLog);
             $nativeLock = readJson($project . '/composer.lock');
             foreach (array_merge($nativeLock['packages'], $nativeLock['packages-dev'] ?? []) as $nativePackage) {
                 $name = $nativePackage['name'];
@@ -240,7 +250,7 @@ try {
         try {
             command([PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset], $work, $log);
             $project = $work . '/presets/' . $preset;
-            command(['composer', 'update', '--no-install', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction'], $project, $log);
+            command(composerCommand('update', '--no-install', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction'), $project, $log);
             $lock = readJson($project . '/composer.lock');
             $report['presets'][$preset] = [
                 'passed' => true, 'packages' => count($lock['packages']), 'developmentPackages' => count($lock['packages-dev'] ?? []),

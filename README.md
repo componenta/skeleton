@@ -22,7 +22,7 @@ The installer selects dependencies, creates entry points and a local `.env`, the
 
 HTTP presets support Nyholm, Diactoros, Guzzle and Slim. Interactive setup also selects Pest or PHPUnit and optional integrations. Full uses Nyholm, Plates and Pest. WebSocket can be added to another preset.
 
-**Verified on this branch:** generated Web, API and CLI projects. Full/Auth and WebSocket still need their separate dependency/API migrations; see [preset compatibility](docs/preset-compatibility.md).
+The integration runner covers all five presets. [Preset compatibility](docs/preset-compatibility.md)
 
 ## Configuration and lifecycle
 
@@ -71,7 +71,9 @@ Custom builders must accept `BuildContext`, replace direct file writes with `$bu
 
 Per-builder cleaners, output path/generation constructor arguments and independent `classes.php`, `boot.php`, `commands.php` readers are replaced by the shared protocol. Old files are ignored; a rebuild produces the new generation format. The optional runtime snapshot is addressed through `AppConfigKey::PREPARED_BUILD` rather than probing whether its concrete class can be autowired.
 
-This branch targets App/Console 6, Config 4, DI 6, Router 4 / Router App 6, CQRS 5 / CQRS App 6, Validation 3.2 / Validation App 4, Error Handler App 2 and optional Cycle App 3 on PHP 8.5.13+. The installer and root requirements use release constraints. These releases must be available together before publishing this Skeleton; development verification can use explicit branch checkouts in a separate integration project.
+Skeleton 6 targets App/Console 6, Config 4, DI 6, Router 4 / Router App 6, CQRS 5 / CQRS App 6, Validation 4 / Validation App 4 and Error Handler App 2 on PHP 8.5.13+. Full adds Auth 4 and Cycle App 3. WebSocket uses WebSocket App 3 and Clock 2.
+
+The installer and root manifest use release constraints. Verification from Packagist requires compatible releases of the whole graph. Development verification uses the pinned integration sources. [Integration instructions](integration/README.md)
 
 ## Development
 

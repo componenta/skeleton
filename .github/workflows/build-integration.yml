@@ -21,6 +21,10 @@ on:
         description: Revision for the optional repository override
         required: false
         type: string
+      release_version:
+        description: Stable Skeleton version to verify from Packagist
+        required: false
+        type: string
   push:
     branches: [refactor/unified-reflection, audit/unified-reflection-latest-2026-11-29]
   pull_request:
@@ -30,6 +34,7 @@ permissions:
 
 jobs:
   integration:
+    if: ${{ !inputs.release_version }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -37,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: componenta/skeleton
-          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'refactor/unified-reflection' }}
+          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'audit/verified-2026-12-01' }}
           persist-credentials: false
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
@@ -67,3 +72,35 @@ jobs:
             integration/.work/*/presets/*/composer.generated.json
             integration/.work/*/presets/*/composer.json
             integration/.work/*/presets/*/composer.lock
+
+  release-integration:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5.13'
+          extensions: ctype, curl, dom, fileinfo, mbstring, openssl, pdo_sqlite, sodium, xml, xmlreader, xmlwriter, zip
+          coverage: none
+          tools: composer:v2
+      - name: Install and build every Skeleton preset from published releases
+        run: php integration/release.php --version="$SKELETON_RELEASE_VERSION"
+        env:
+          SKELETON_RELEASE_VERSION: ${{ inputs.release_version }}
+      - name: Upload releases, dependency locks and test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-release-integration
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: |
+            integration/.work/*-releases-*/report.json
+            integration/.work/*-releases-*/logs/
+            integration/.work/*-releases-*/presets/*/composer.json
+            integration/.work/*-releases-*/presets/*/composer.lock

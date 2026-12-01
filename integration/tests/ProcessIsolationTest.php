@@ -28,7 +28,16 @@ final class ProcessIsolationTest extends TestCase
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($entries as $entry) {
-            $entry->isDir() && !$entry->isLink() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+            $path = $entry->getPathname();
+            if ($entry->isDir() && !$entry->isLink()) {
+                rmdir($path);
+                continue;
+            }
+            if (PHP_OS_FAMILY === 'Windows' && !$entry->isLink()) {
+                // Git writes immutable objects as read-only files.
+                chmod($path, 0600);
+            }
+            unlink($path);
         }
         rmdir($this->root);
     }
@@ -41,9 +50,9 @@ final class ProcessIsolationTest extends TestCase
         $this->setEnvironment('COMPOSER_VENDOR_DIR', $unrelated . '/vendor');
         $this->setEnvironment('COMPOSER_BIN_DIR', $unrelated . '/bin');
 
-        $result = command([
-            'composer', 'update', '--no-interaction', '--no-plugins', '--no-scripts', '--no-audit', '--no-progress',
-        ], $project, $this->root . '/composer.log', false);
+        $result = command(composerCommand(
+            'update', '--no-interaction', '--no-plugins', '--no-scripts', '--no-audit', '--no-progress',
+        ), $project, $this->root . '/composer.log', false);
 
         self::assertSame(0, $result['exitCode'], $result['output']);
         self::assertFileExists($project . '/composer.lock');
@@ -59,20 +68,32 @@ final class ProcessIsolationTest extends TestCase
         $this->setEnvironment('COMPOSER_IGNORE_PLATFORM_REQS', '1');
         $this->setEnvironment('COMPOSER_IGNORE_PLATFORM_REQ', 'ext-componenta-integration-missing');
 
-        $result = command([
-            'composer', 'update', '--no-install', '--no-interaction', '--no-plugins', '--no-scripts', '--no-audit', '--no-progress',
-        ], $project, $this->root . '/platform.log', false);
+        $result = command(composerCommand(
+            'update', '--no-install', '--no-interaction', '--no-plugins', '--no-scripts', '--no-audit', '--no-progress',
+        ), $project, $this->root . '/platform.log', false);
 
         self::assertNotSame(0, $result['exitCode'], $result['output']);
         self::assertStringContainsString('ext-componenta-integration-missing', $result['output']);
         self::assertFileDoesNotExist($project . '/composer.lock');
     }
 
+    public function testProcessKeepsMachineReadableOutputSeparateFromDiagnostics(): void
+    {
+        $result = command([
+            PHP_BINARY,
+            '-r',
+            'fwrite(STDERR, "git warning\n"); fwrite(STDOUT, "Original.php\0");',
+        ], $this->root, $this->root . '/machine-readable.log');
+
+        self::assertSame("Original.php\0", $result['stdout']);
+        self::assertStringContainsString("git warning\n", $result['output']);
+    }
+
     public function testSourceCopyUsesTheRequestedCheckoutDespiteInheritedGitWorkTree(): void
     {
         $source = $this->gitProject('selected', 'SelectedOnly.php');
         $unrelated = $this->gitProject('unrelated', 'UnrelatedOnly.php');
-        $expectedSha = trim(command(['git', 'rev-parse', 'HEAD'], $source, $this->root . '/git.log')['output']);
+        $expectedSha = trim(command(['git', 'rev-parse', 'HEAD'], $source, $this->root . '/git.log')['stdout']);
         $this->setEnvironment('GIT_DIR', $unrelated . '/.git');
         $this->setEnvironment('GIT_WORK_TREE', $unrelated);
         $this->setEnvironment('GIT_INDEX_FILE', $unrelated . '/.git/index');
@@ -90,18 +111,26 @@ final class ProcessIsolationTest extends TestCase
         $source = $this->gitProject('actual-checkout', 'Original.php');
         $aliases = $this->root . '/aliases';
         mkdir($aliases);
-        symlink($source, $aliases . '/app');
+        $alias = $aliases . '/app-link';
+        linkDirectory($source, $alias, $this->root . '/alias.log');
+        $inventory = $this->root . '/inventory.json';
+        writeJson($inventory, ['sources' => ['componenta/app' => ['directory' => 'app-link']]]);
         $original = file_get_contents($source . '/Original.php');
         $work = $source . '/unexpected-workspace';
 
-        $result = command([
-            PHP_BINARY, dirname(__DIR__) . '/run.php', '--sources=' . $aliases, '--work=' . $work,
-        ], $this->root, $this->root . '/workspace.log', false);
+        try {
+            $result = command([
+                PHP_BINARY, dirname(__DIR__) . '/run.php',
+                '--sources=' . $aliases, '--inventory=' . $inventory, '--work=' . $work,
+            ], $this->root, $this->root . '/workspace.log', false);
 
-        self::assertNotSame(0, $result['exitCode']);
-        self::assertStringContainsString('outside the input checkouts', $result['output']);
-        self::assertDirectoryDoesNotExist($work, $result['output']);
-        self::assertSame($original, file_get_contents($source . '/Original.php'));
+            self::assertNotSame(0, $result['exitCode']);
+            self::assertStringContainsString('outside the input checkouts', $result['output']);
+            self::assertDirectoryDoesNotExist($work, $result['output']);
+            self::assertSame($original, file_get_contents($source . '/Original.php'));
+        } finally {
+            $this->removeDirectoryLink($alias);
+        }
     }
 
     public function testSourceAliasPreservesInternalRelativeLinksAndSnapshotIdentity(): void
@@ -113,17 +142,31 @@ final class ProcessIsolationTest extends TestCase
             'worktree', 'add', '--quiet', '--detach', $source, 'HEAD',
         ], $repository, $this->root . '/worktree.log');
         self::assertFileExists($source . '/.git');
-        symlink('Original.php', $source . '/InternalLink.php');
+        $cwd = getcwd();
+        chdir($source);
+        try {
+            $linked = @symlink('Original.php', $source . '/InternalLink.php');
+        } finally {
+            chdir($cwd);
+        }
+        if (!$linked && PHP_OS_FAMILY === 'Windows') {
+            self::markTestSkipped('Creating the relative file symlink requires Windows symlink privileges.');
+        }
+        self::assertTrue($linked);
         $alias = $this->root . '/source-alias';
-        symlink($source, $alias);
+        linkDirectory($source, $alias, $this->root . '/alias.log');
 
-        $direct = copySource($source, $this->root . '/direct-copy', $this->root . '/direct.log');
-        $aliased = copySource($alias, $this->root . '/aliased-copy', $this->root . '/aliased.log');
+        try {
+            $direct = copySource($source, $this->root . '/direct-copy', $this->root . '/direct.log');
+            $aliased = copySource($alias, $this->root . '/aliased-copy', $this->root . '/aliased.log');
 
-        self::assertSame($direct['sha'], $aliased['sha']);
-        self::assertSame($direct['snapshotSha256'], $aliased['snapshotSha256']);
-        self::assertTrue(is_link($this->root . '/aliased-copy/InternalLink.php'));
-        self::assertSame(file_get_contents($source . '/Original.php'), file_get_contents($this->root . '/aliased-copy/InternalLink.php'));
+            self::assertSame($direct['sha'], $aliased['sha']);
+            self::assertSame($direct['snapshotSha256'], $aliased['snapshotSha256']);
+            self::assertTrue(is_link($this->root . '/aliased-copy/InternalLink.php'));
+            self::assertSame(file_get_contents($source . '/Original.php'), file_get_contents($this->root . '/aliased-copy/InternalLink.php'));
+        } finally {
+            $this->removeDirectoryLink($alias);
+        }
     }
 
     public function testPackageBootstrapExposesTheSharedComposerFilesThroughItsOwnVendor(): void
@@ -138,15 +181,31 @@ final class ProcessIsolationTest extends TestCase
         file_put_contents($vendor . '/pestphp/pest/bin/pest', '<?php // entrypoint');
 
         $inputs = [['root' => $project, 'manifest' => []]];
-        installTestBootstrap($project, $vendor, $inputs);
-        self::assertTrue(is_link($project . '/vendor/composer'));
-        self::assertFileExists($project . '/vendor/composer/autoload_files.php');
-        $metadata = require $project . '/vendor/composer/autoload_files.php';
-        self::assertSame(realpath($vendor . '/composer'), $metadata['origin']);
+        $link = $project . '/vendor/composer';
+        try {
+            installTestBootstrap($project, $vendor, $inputs);
+            self::assertSame(realpath($vendor . '/composer'), realpath($link));
+            self::assertFileExists($link . '/autoload_files.php');
+            $metadata = require $link . '/autoload_files.php';
+            self::assertSame(realpath($vendor . '/composer'), $metadata['origin']);
 
-        // A repeated bootstrap must retain exactly the same selected graph.
-        installTestBootstrap($project, $vendor, $inputs);
-        self::assertSame(realpath($vendor . '/composer'), realpath($project . '/vendor/composer'));
+            // A repeated bootstrap must retain exactly the same selected graph.
+            installTestBootstrap($project, $vendor, $inputs);
+            self::assertSame(realpath($vendor . '/composer'), realpath($link));
+        } finally {
+            if (is_dir($link)) {
+                $this->removeDirectoryLink($link);
+            }
+        }
+    }
+
+    private function removeDirectoryLink(string $link): void
+    {
+        if (PHP_OS_FAMILY === 'Windows') {
+            rmdir($link);
+        } else {
+            unlink($link);
+        }
     }
 
     private function composerProject(string $name, array $require = []): string

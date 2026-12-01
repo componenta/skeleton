@@ -31,6 +31,38 @@ function directory(string $path): void
     }
 }
 
+/** Normalize separators without reinterpreting backslashes in POSIX filenames. */
+function filesystemPath(string $path): string
+{
+    return PHP_OS_FAMILY === 'Windows' ? str_replace('\\', '/', $path) : $path;
+}
+
+function pathIsInside(string $path, string $directory): bool
+{
+    $prefix = rtrim(filesystemPath($directory), '/') . '/';
+    $path = filesystemPath($path);
+
+    return PHP_OS_FAMILY === 'Windows'
+        ? strncasecmp($path, $prefix, strlen($prefix)) === 0
+        : str_starts_with($path, $prefix);
+}
+
+function newWorkspacePath(string $path): string
+{
+    $path = filesystemPath($path);
+    $absolute = PHP_OS_FAMILY === 'Windows'
+        ? preg_match('~\A(?:[A-Z]:/|//[^/]+/[^/]+(?:/|$))~iD', $path) === 1
+        : str_starts_with($path, '/');
+    if (!$absolute || file_exists($path) || is_link($path)) {
+        throw new RuntimeException('--work must be a new absolute directory.');
+    }
+    if (in_array('..', explode('/', $path), true)) {
+        throw new RuntimeException('Workspace paths must not contain parent-directory traversal.');
+    }
+
+    return canonicalNewPath($path);
+}
+
 /** Resolve existing ancestor symlinks even when the final workspace is new. */
 function canonicalNewPath(string $path): string
 {
@@ -44,17 +76,36 @@ function canonicalNewPath(string $path): string
         throw new RuntimeException('Cannot resolve path ancestor: ' . $path);
     }
 
-    return rtrim($base, '/') . ($suffix === [] ? '' : '/' . implode('/', $suffix));
+    return rtrim(filesystemPath($base), '/') . ($suffix === [] ? '' : '/' . implode('/', $suffix));
 }
 
-/** @param list<string> $command */
-function command(array $command, string $cwd, string $log, bool $mustSucceed = true): array
+/** @return list<string> */
+function composerCommand(string ...$arguments): array
+{
+    $phar = getenv('COMPONENTA_COMPOSER_PHAR');
+    if ($phar === false || $phar === '') {
+        return ['composer', ...$arguments];
+    }
+    $path = realpath($phar);
+    if ($path === false || !is_file($path)) {
+        throw new RuntimeException('COMPONENTA_COMPOSER_PHAR must point to a Composer PHAR.');
+    }
+
+    return [PHP_BINARY, $path, ...$arguments];
+}
+
+/**
+ * @param list<string> $command
+ * @param array<string, string> $environmentOverrides
+ */
+function command(array $command, string $cwd, string $log, bool $mustSucceed = true, array $environmentOverrides = []): array
 {
     $header = json_encode($command, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
     file_put_contents($log, $header, FILE_APPEND);
-    $output = tmpfile();
-    if ($output === false) {
-        throw new RuntimeException('Cannot create a process output file.');
+    $stdout = tmpfile();
+    $stderr = tmpfile();
+    if ($stdout === false || $stderr === false) {
+        throw new RuntimeException('Cannot create process output files.');
     }
     // Keep authentication, proxy, mirror and cache settings. Remove only inherited
     // switches that can select another work tree, write outside this project, or
@@ -68,20 +119,30 @@ function command(array $command, string $cwd, string $log, bool $mustSucceed = t
     ] as $name) {
         unset($environment[$name]);
     }
-    $process = proc_open($command, [0 => ['file', '/dev/null', 'r'], 1 => $output, 2 => ['redirect', 1]], $pipes, $cwd, $environment);
+    $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
+    $process = proc_open(
+        $command,
+        [0 => ['file', $null, 'r'], 1 => $stdout, 2 => $stderr],
+        $pipes,
+        $cwd,
+        array_replace($environment, $environmentOverrides),
+    );
     if (!is_resource($process)) {
         throw new RuntimeException('Cannot start ' . $command[0]);
     }
     $exitCode = proc_close($process);
-    rewind($output);
-    $text = stream_get_contents($output);
-    fclose($output);
+    rewind($stdout);
+    rewind($stderr);
+    $result = stream_get_contents($stdout);
+    $text = $result . stream_get_contents($stderr);
+    fclose($stdout);
+    fclose($stderr);
     file_put_contents($log, $text . "\nExit: " . $exitCode . "\n", FILE_APPEND);
     if ($mustSucceed && $exitCode !== 0) {
         throw new RuntimeException('Command failed (' . $exitCode . '): ' . $header . $text . "\nLog: " . $log);
     }
 
-    return ['exitCode' => $exitCode, 'output' => $text];
+    return ['exitCode' => $exitCode, 'output' => $text, 'stdout' => $result];
 }
 
 function validRef(string $ref): bool
@@ -101,9 +162,9 @@ function copySource(string $source, string $destination, string $log): array
     if (!is_dir($source . '/.git') && !is_file($source . '/.git')) {
         throw new RuntimeException('Local source is not a Git checkout: ' . $source);
     }
-    $sha = trim(command(['git', 'rev-parse', 'HEAD'], $source, $log)['output']);
-    $status = command(['git', 'status', '--porcelain=v1', '--untracked-files=all'], $source, $log)['output'];
-    $files = explode("\0", command(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], $source, $log)['output']);
+    $sha = trim(command(['git', 'rev-parse', 'HEAD'], $source, $log)['stdout']);
+    $status = command(['git', 'status', '--porcelain=v1', '--untracked-files=all'], $source, $log)['stdout'];
+    $files = explode("\0", command(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], $source, $log)['stdout']);
     $files = array_values(array_unique(array_filter($files, static fn (string $file): bool => $file !== '')));
     sort($files, SORT_STRING);
     $hash = hash_init('sha256');
@@ -129,12 +190,13 @@ function copySource(string $source, string $destination, string $log): array
         if (is_link($from)) {
             $target = readlink($from);
             $resolved = realpath($from);
-            if ($target === false || str_starts_with($target, '/')
-                || ($resolved !== false && !str_starts_with($resolved, $source . '/'))) {
+            if ($target === false || str_starts_with(filesystemPath($target), '/')
+                || (PHP_OS_FAMILY === 'Windows' && preg_match('/\A[A-Z]:/iD', $target) === 1)
+                || ($resolved !== false && !pathIsInside($resolved, $source))) {
                 throw new RuntimeException('Source symlink leaves its checkout: ' . $from);
             }
             $parts = [];
-            foreach (explode('/', dirname($file) . '/' . $target) as $part) {
+            foreach (explode('/', dirname($file) . '/' . filesystemPath($target)) as $part) {
                 if ($part === '..') {
                     if ($parts === []) {
                         throw new RuntimeException('Source symlink leaves its checkout: ' . $from);
@@ -184,6 +246,27 @@ function intersection(array $constraints): string
     return implode(' || ', $result);
 }
 
+/** Link a directory on both POSIX and Windows without requiring administrative privileges. */
+function linkDirectory(string $target, string $link, string $log): void
+{
+    if (PHP_OS_FAMILY === 'Windows') {
+        // NTFS junctions for directories do not require Windows symlink privileges.
+        $script = <<<'POWERSHELL'
+$ErrorActionPreference = 'Stop'
+New-Item -ItemType Junction -Path $env:COMPONENTA_JUNCTION -Target $env:COMPONENTA_JUNCTION_TARGET | Out-Null
+POWERSHELL;
+        command([
+            'powershell.exe', '-NoProfile', '-NonInteractive',
+            '-EncodedCommand', base64_encode(mb_convert_encoding($script, 'UTF-16LE', 'UTF-8')),
+        ], dirname($link), $log, environmentOverrides: [
+            'COMPONENTA_JUNCTION' => $link,
+            'COMPONENTA_JUNCTION_TARGET' => $target,
+        ]);
+    } elseif (!symlink($target, $link)) {
+        throw new RuntimeException('Cannot link directory ' . $link);
+    }
+}
+
 /** @param list<array> $manifests */
 function installTestBootstrap(string $project, string $vendor, array $manifests): void
 {
@@ -197,12 +280,11 @@ function installTestBootstrap(string $project, string $vendor, array $manifests)
     if (!is_dir($composerSource)) {
         throw new RuntimeException('Shared Composer metadata directory is missing.');
     }
-    if (is_link($composerMetadata)) {
-        if (realpath($composerMetadata) !== realpath($composerSource)) {
-            throw new RuntimeException('Package Composer metadata points to a different dependency graph.');
-        }
-    } elseif (file_exists($composerMetadata) || !symlink($composerSource, $composerMetadata)) {
-        throw new RuntimeException('Cannot link package Composer metadata to the shared dependency graph.');
+    if (!file_exists($composerMetadata) && !is_link($composerMetadata)) {
+        linkDirectory($composerSource, $composerMetadata, $project . '/vendor/composer-junction.log');
+    }
+    if (realpath($composerMetadata) !== realpath($composerSource)) {
+        throw new RuntimeException('Package Composer metadata points to a different dependency graph.');
     }
 
     $code = "<?php\ndeclare(strict_types=1);\n\$loader = require " . var_export($vendor . '/autoload.php', true) . ";\n";

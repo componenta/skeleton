@@ -1,6 +1,6 @@
 # Application build integration
 
-Run the same source graph and tests locally or in GitHub Actions:
+Run the source graph and tests locally or in GitHub Actions:
 
 ```sh
 php integration/run.php
@@ -9,13 +9,15 @@ php integration/run.php --sources=/absolute/path/to/componenta-checkouts
 
 PHP 8.5.13 or newer, Composer 2 and Git must be on `PATH`. SQLite, DOM, mbstring and the other declared package extensions must be installed. The runner does not ignore platform requirements.
 
-`sources.json` declares every Componenta library used by this gate, its source revision and its projected package version. Unchanged libraries use immutable commits. Packages being changed together use `refactor/unified-application-build-2026-11-27`; these are development sources, and the projected version is not a claim that a release has been published. Every run records the actual resolved commits in `source-lock.json` and the resolved dependency graph in `composer.lock`.
+`sources.json` declares every Componenta library used by this gate, its source revision and its projected package version. Audited libraries use exact Git commits. A projected version lets Composer check the candidate graph before publication. Every run records the actual resolved commits in `source-lock.json` and the resolved dependency graph in `composer.lock`.
 
 For a revision newer than a published tag, the projected version identifies its next release according to the changes since that tag. It must not reuse the version of the earlier published code.
 
-The remote mode fetches public GitHub sources. A package workflow can override exactly one inventory entry with `COMPONENTA_REPOSITORY=componenta/package` and `COMPONENTA_REVISION=<commit>`. Both values are required together. They are passed directly as process arguments, never evaluated by a shell. The reusable workflow takes these values as `repository` and `revision` inputs.
+The remote mode fetches public GitHub sources. A package workflow can override exactly one inventory entry with `COMPONENTA_REPOSITORY=componenta/package` and `COMPONENTA_REVISION=<commit>`. Both values are required together. The reusable workflow takes these values as `repository` and `revision` inputs. Use `repository` in an inventory entry when its GitHub repository differs from the Composer package name, as with `componenta/http-cookie`.
 
-Local mode copies tracked and nonignored untracked files from each named checkout. Locally deleted files stay deleted in the copy. Each snapshot records its commit, dirty file list, content digest and copied file count. A dirty snapshot cannot be reproduced from its Git commit alone. Input checkouts and their installed dependencies are never changed. Source symlinks that leave a checkout are rejected.
+The current candidate graph uses local manifest updates for Validation App, Router App, Cycle App and WebSocket App. Use local mode with those working trees to verify the candidate graph before the dependency updates are published.
+
+Local mode copies tracked and nonignored untracked files from each named checkout. Locally deleted files stay deleted in the copy. Each snapshot records its commit, dirty file list, content digest and copied file count. Pass `--inventory=/path/to/sources.json` with `--sources` to test a different local combination. A source entry can specify its checkout directory with `directory` when it differs from the package name. The runner records the inventory digest. A dirty snapshot cannot be reproduced from its Git commit alone. Input checkouts and their installed dependencies are never changed. Source symlinks that leave a checkout are rejected.
 
 Checkout directories may themselves be symlink aliases or linked Git worktrees. The runner resolves each input checkout before checking the workspace location and copying its files, so an alias cannot hide an input directory from these checks.
 
@@ -25,18 +27,20 @@ Each execution creates a new `integration/.work/<run>/` directory. An explicit `
 
 The generated Composer project intersects Skeleton's runtime requirements, every tested package's development requirements, the CQRS integration manifest and the declared test tools. All inventoried libraries are installed from their copied paths at their explicit projected versions. Their own runtime requirements and conflicts remain active. There are no `replace` declarations or ignored platform requirements. Composer scripts are disabled; the Componenta Composer plugin is not activated for this test workspace. Its provider-generation behavior is separate from application build testing.
 
-Suites using `test.nativeComposer: true` install their own development toolchain in the isolated *copy* of the package, using exactly the same projected Componenta source snapshots as the shared graph. This is needed for subprocess tooling (such as DI's Pest mutation worker bootstrap), which assumes a package-root Composer installation. The native lock is checked against the shared source version map; the input Git checkout is never modified. These suites are run in full rather than excluding the tooling tests.\n\nTests run in separate PHP processes. The official Pest executable is copied unchanged into each test project so Pest resolves that project's tests and hooks. A small project autoloader uses the shared Composer installation and adds that project's test namespaces. PHPUnit suites use their existing configuration, or an explicit bootstrap and test directory where the package has no configuration. The runner executes all declared suites, requires nonempty JUnit results and exits unsuccessfully if any suite fails.
+Suites using `test.nativeComposer: true` install their own development toolchain in the isolated package copy, using the same projected Componenta source snapshots as the shared graph. This supports subprocess tooling such as DI's Pest mutation worker, which expects a package-root Composer installation. The runner checks the native lock against the shared source version map.
+
+Tests run in separate PHP processes. The official Pest executable is copied unchanged into each test project so Pest resolves that project's tests and hooks. A small project autoloader uses the shared Composer installation and adds that project's test namespaces. PHPUnit suites use their existing configuration, or an explicit bootstrap and test directory where the package has no configuration. The runner executes all declared suites, requires nonempty JUnit results and exits unsuccessfully if any suite fails.
 
 The gate includes Skeleton's installer tests, application build adapters, all four PSR-7 adapters and the existing CQRS integration suite covering source/prepared behavior with transport, policy, retry, locking and transactions. It also runs the three packages whose compatibility bounds were changed for that CQRS suite and retains CQRSApp's PHPStan analysis gate with its existing configuration. Cycle's tests cover its optional schema preparation. The source inventory includes their runtime dependencies; it does not imply that every dependency's own test suite or every optional Componenta ecosystem is covered.
 
-The runner separately generates the default Web, API and CLI projects through the actual public `Installer::install` method in disposable copies. Web uses noninteractive defaults; API and CLI choose their preset and keep the remaining defaults. Each unmodified output is saved as `presets/<name>/composer.generated.json`. Only the path repository inventory is then added, and Composer resolves the generated runtime and development requirements with `--no-install --no-scripts --no-plugins`. These gates check dependency satisfiability; they do not replace application runtime tests. Full/Auth and WebSocket presets are outside this gate and still require their separate integration work.
+The runner generates Web, Full, API, CLI and WebSocket projects through `Installer::install` in disposable copies. Web uses noninteractive defaults. The other four select their preset and keep the remaining defaults. Each unmodified manifest is saved as `presets/<name>/composer.generated.json`. Composer then adds the path repositories and resolves the generated runtime and development requirements with `--no-install --no-scripts --no-plugins`. The release gate installs and exercises each generated project.
 
 After the participating branches are published, other packages can call the central workflow:
 
 ```yaml
 jobs:
   application-build:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@refactor/unified-application-build-2026-11-27
+    uses: componenta/skeleton/.github/workflows/build-integration.yml@audit/verified-2026-12-01
     with:
       repository: ${{ github.repository }}
       revision: ${{ github.sha }}
@@ -45,3 +49,23 @@ jobs:
 ```
 
 The workflow uploads source/dependency locks, logs and reports even after a failed run. A local passing run does not establish that a remote GitHub Actions run has passed.
+
+## Released package integration
+
+Check all five generated projects against an exact published Skeleton version:
+
+```sh
+php integration/release.php --version=X.Y.Z
+```
+
+The GitHub Actions workflow accepts the same version as its manual `release_version` input. The release gate checks installation, platform requirements, provider generation, `app:build`, console bootstrap and the generated test suite for each preset. Its report lists the Componenta version and distribution reference selected in each Composer lock.
+
+To run the same checks against a local Composer ZIP repository before publishing:
+
+```sh
+php integration/release.php --version=X.Y.Z --catalog=/absolute/path/to/packages.json
+```
+
+Use a Composer repository `packages.json` that contains Skeleton and every required Componenta version with ZIP distribution metadata and checksums. The runner uses an isolated Composer home and restricts Componenta resolution to that catalog. Packagist supplies third-party packages. The generated project's manifest stays free of local repositories. Candidate archive verification is a local test of the release graph.
+
+Both runners accept `--work` for a new absolute path, including Windows drive paths. Set `COMPONENTA_COMPOSER_PHAR` to use a Composer PHAR with the same PHP executable as the gate. On Windows the source runner uses NTFS junctions for shared Composer metadata. The test for an actual relative file symlink reports a skip when PHP cannot create one.
