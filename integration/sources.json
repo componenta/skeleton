@@ -119,7 +119,7 @@
             "version": "2.0.0"
         },
         "componenta/auth-session-http": {
-            "ref": "922bf290a4e755d51579fe4435bcbe57f39824b7",
+            "ref": "58888afbdc4b3301cd520b969dbfc4da7958cc12",
             "version": "3.0.0"
         },
         "componenta/auth-token": {
@@ -461,7 +461,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "951e6b08c79a38a2fff3503ce6a498a783c9ef70",
+            "ref": "352583956b0541d6be812b8c3f953c7266423b73",
             "version": "1.0.0"
         },
         "componenta/paginator": {
