@@ -198,7 +198,7 @@ ENV;
         'componenta/http' => '^2.0',
         'componenta/http-body-parsing-middleware' => '^2.0',
         'componenta/http-psr' => '^1.2.0',
-        'componenta/http-psr-nyholm' => '^1.2.0',
+        'componenta/http-psr-nyholm' => '^2.0.0',
         'componenta/http-psr-diactoros' => '^1.2.0',
         'componenta/http-psr-guzzle' => '^1.2.0',
         'componenta/http-psr-slim' => '^1.2.0',

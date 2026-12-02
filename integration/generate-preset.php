@@ -49,6 +49,11 @@ foreach ($entries as $entry) {
 
 installPreset($target, $preset);
 $generated = verifyPreset($target, $preset);
+$nyholm = 'componenta/http-psr-nyholm';
+if (isset($generated['require'][$nyholm])
+    && $generated['require'][$nyholm] !== readJson($source . '/composer.json')['require'][$nyholm]) {
+    throw new RuntimeException('The generated preset uses a different Nyholm adapter version than Skeleton.');
+}
 copy($target . '/composer.json', $target . '/composer.generated.json');
 
 $workspaceManifest = json_decode(file_get_contents($workspace . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
