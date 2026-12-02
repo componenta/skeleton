@@ -551,7 +551,7 @@
             "version": "1.0.0"
         },
         "componenta/session": {
-            "ref": "72736c5e96e81fd98d39905e044f8fecd3f38780",
+            "ref": "39f2a05cab4f81c6af6da57d8aa3a37714b21728",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
