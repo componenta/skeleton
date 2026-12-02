@@ -359,7 +359,7 @@
             }
         },
         "componenta/http-psr-diactoros": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "v1.2.0",
             "version": "1.2.0",
             "test": {
                 "runner": "phpunit",
@@ -371,8 +371,8 @@
             }
         },
         "componenta/http-psr-guzzle": {
-            "ref": "refactor/unified-application-build-2026-11-27",
-            "version": "1.2.0",
+            "ref": "v2.0.0",
+            "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -383,8 +383,8 @@
             }
         },
         "componenta/http-psr-nyholm": {
-            "ref": "refactor/unified-application-build-2026-11-27",
-            "version": "1.2.0",
+            "ref": "v2.0.0",
+            "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -395,8 +395,8 @@
             }
         },
         "componenta/http-psr-slim": {
-            "ref": "refactor/unified-application-build-2026-11-27",
-            "version": "1.2.0",
+            "ref": "v2.0.0",
+            "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
