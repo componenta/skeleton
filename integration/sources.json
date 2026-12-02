@@ -137,15 +137,15 @@
             "version": "1.0.0"
         },
         "componenta/byte": {
-            "ref": "ee666066ad566421492f6da2fe35d3d001ed5035",
+            "ref": "66267144eda55a1eed7bfd1b45aab9ce02467308",
             "version": "2.0.0"
         },
         "componenta/caster": {
-            "ref": "48a76aabe0e17b42107f38cb3ad0e00d7c854cba",
+            "ref": "c17fa8b2a84b6e6233f08b9530bf88a7c0d24b6b",
             "version": "1.1.0"
         },
         "componenta/class-finder": {
-            "ref": "1dd0279cba9e70e824ac8b64dc9153f9acae697b",
+            "ref": "c718d1fdc9e12d27ee52a846e85d2fb1285a37fa",
             "version": "2.3.0"
         },
         "componenta/clock": {
@@ -221,7 +221,7 @@
             "version": "2.0.0"
         },
         "componenta/cycle-app": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "1c06bacf1ee898ce0d2700315e1eac7932f4ee2b",
             "version": "3.0.0",
             "test": {
                 "runner": "pest",
@@ -248,11 +248,11 @@
             }
         },
         "componenta/email": {
-            "ref": "dc309e40a2ddb1fa0717a650abe86d525199f1ad",
+            "ref": "40f5944adf3480821160b6075fc842d0c4564b94",
             "version": "2.0.0"
         },
         "componenta/error-handler": {
-            "ref": "b6d700c4920a96b43382891e7258fd89feabc3db",
+            "ref": "469fed0fb6c42ccf2f8e95dff8d9f03f5e7284bb",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
@@ -267,11 +267,11 @@
             "version": "2.0.0"
         },
         "componenta/file-reader": {
-            "ref": "8e6ab835c7ca2d2fca41a1e553568a9a28ba912d",
+            "ref": "c37a19bc014ed1096de3bacb0c199d23cd4b1dd3",
             "version": "1.0.0"
         },
         "componenta/file-writer": {
-            "ref": "958ba06fc88f83424a3ab5dab0c7f28387163255",
+            "ref": "cece7f4c317b9fe1b2b2da392333465f99d42003",
             "version": "1.0.0"
         },
         "componenta/filter": {
@@ -279,7 +279,7 @@
             "version": "2.2.0"
         },
         "componenta/http": {
-            "ref": "a1a4bf0b2885dbc6953a7569d48a8a4ca7f65532",
+            "ref": "0d40e931bbdbcb5f807f1611f379ed0690437c7b",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -348,7 +348,7 @@
             "version": "2.0.0"
         },
         "componenta/http-psr": {
-            "ref": "6b44079afdd95c6f756f828869fbdf7e270f2597",
+            "ref": "d9269fbd30caeba66718565cfb895fa08e27800c",
             "version": "1.2.0",
             "test": {
                 "runner": "pest",
@@ -418,7 +418,7 @@
             }
         },
         "componenta/identity": {
-            "ref": "3feb94e0d64956ecdf7b22abed4a8bd9f597abeb",
+            "ref": "ea9f7e246bfe7ad23da3575cd4cb6d680a4ace13",
             "version": "1.2.0"
         },
         "componenta/image-metadata": {
@@ -469,7 +469,7 @@
             "version": "1.0.0"
         },
         "componenta/password": {
-            "ref": "109376b32e011dbfa1cb3fb4fca55ba68f2d90f4",
+            "ref": "d05ffe6abf66604b3b7e8a760667ae4382cbaf70",
             "version": "2.0.0"
         },
         "componenta/path-resolver": {
@@ -483,7 +483,7 @@
             }
         },
         "componenta/phone": {
-            "ref": "59078e443784178e268537d1e5dd559d5e09773a",
+            "ref": "c50aec78f59db49b40dfe95fb57033e04235deed",
             "version": "2.0.0"
         },
         "componenta/pipeline": {
@@ -517,7 +517,7 @@
             }
         },
         "componenta/resource-stream-reader": {
-            "ref": "bb94497db123d916ca1631c9ea18f802d083f87e",
+            "ref": "a892b62464345419152506eaae4d7ec81c8c8aa4",
             "version": "1.0.0"
         },
         "componenta/resource-stream-writer": {
@@ -536,7 +536,7 @@
             }
         },
         "componenta/router-app": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "6bf21fcd5f6adbaf6b03d9920b05d324d185252d",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -563,7 +563,7 @@
             }
         },
         "componenta/skeleton": {
-            "ref": "audit/verified-2026-12-01",
+            "ref": "52a628c4e246b899cba47417d62388e86fc7f659",
             "version": "6.0.0",
             "test": {
                 "runner": "phpunit",
@@ -599,7 +599,7 @@
             }
         },
         "componenta/tokenizer": {
-            "ref": "7a45591b4a5cfef35ce2e608884f0794b573d838",
+            "ref": "5cf283bab1bb84fb914cfc876ccc5e0b1c0f31cb",
             "version": "1.0.2"
         },
         "componenta/validation": {
@@ -621,11 +621,11 @@
             "version": "3.0.0"
         },
         "componenta/websocket-app": {
-            "ref": "1ba96ed6bfcf9edce7479b1dd7776653353f1a8e",
+            "ref": "68d0d1dc411fafb7e90c962adc268e9f24b3e6f3",
             "version": "3.0.0"
         },
         "componenta/websocket-server": {
-            "ref": "a175cbf6bc7b74f9b2e7c5a34cc8747e93952633",
+            "ref": "e0d5acee4b98b5bbc893a8ab85cb5ada894d5799",
             "version": "2.0.0"
         }
     },
