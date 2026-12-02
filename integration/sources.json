@@ -334,7 +334,7 @@
             }
         },
         "componenta/http-csrf-middleware": {
-            "ref": "2b7073a4862d22003605bc847d36c01c239320d9",
+            "ref": "d94e19a6a9180b38ff14f883ca5f2d37c3d92572",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
