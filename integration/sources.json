@@ -47,7 +47,7 @@
             "version": "1.0.0"
         },
         "componenta/auth": {
-            "ref": "af8cb0df70b9cdb2079672656e53163720f05a50",
+            "ref": "0c1481e35d3f54558efe22a2a89eea234ed1be45",
             "version": "4.0.0"
         },
         "componenta/auth-app": {
@@ -101,7 +101,7 @@
             }
         },
         "componenta/auth-session": {
-            "ref": "263cb29a675c592775f734ad5ed6961a61a5b332",
+            "ref": "86c25081f847e9ffc341d3f64f1f64665a031188",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -217,7 +217,7 @@
             }
         },
         "componenta/cycle": {
-            "ref": "3312941deda16dc7b15eac86507ccc5e897936df",
+            "ref": "ff53430095c6f7b65c9cc892d2795bcb3076d5e7",
             "version": "2.0.0"
         },
         "componenta/cycle-app": {
@@ -236,7 +236,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "f0ff0df69734bf2b2eba0e2eac8604c840252301",
+            "ref": "088d9ef53b854a53c6a6193c8cf579f2f1e33e27",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -263,7 +263,7 @@
             }
         },
         "componenta/error-handler-app": {
-            "ref": "e161eee57cda4c2a7862d6b3c80c1bf94f87ba9f",
+            "ref": "ee94bb841346798d7c83065b30c40b77165e8736",
             "version": "2.0.0"
         },
         "componenta/file-reader": {
@@ -407,8 +407,8 @@
             }
         },
         "componenta/http-responder": {
-            "ref": "cea7ffc0c7ed096c2085281e6f6ff475e58713f2",
-            "version": "2.1.0",
+            "ref": "83a5232eaccb1ee215a2b8889560f8edd998190c",
+            "version": "3.0.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -457,11 +457,11 @@
             "version": "1.0.0"
         },
         "componenta/mimetype-detector": {
-            "ref": "054bbf2e8622bbde678dab6590dba7ee355c9893",
+            "ref": "e95cc5c31df3dd8fa4f325ecd1d7577537d723f3",
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "84af8385d51fc20b7051876a98137c348be0377a",
+            "ref": "951e6b08c79a38a2fff3503ce6a498a783c9ef70",
             "version": "1.0.0"
         },
         "componenta/paginator": {
@@ -525,7 +525,7 @@
             "version": "1.0.0"
         },
         "componenta/router": {
-            "ref": "831b84f77d871460766f627e50754565411fe096",
+            "ref": "7b0499864c2cb5ea098912654c0599339c5e3a04",
             "version": "4.0.0",
             "test": {
                 "runner": "pest",
@@ -617,7 +617,7 @@
             }
         },
         "componenta/var-export": {
-            "ref": "ffff98210b061bebcdfdfa4f960b6e49411433b4",
+            "ref": "ef2382e56773722bdd85f2c85d3608c506428c6e",
             "version": "3.0.0"
         },
         "componenta/websocket-app": {
