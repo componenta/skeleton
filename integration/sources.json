@@ -55,7 +55,7 @@
             "version": "3.0.0"
         },
         "componenta/auth-http": {
-            "ref": "16ca6e407d746128cf327ba2269b697402cd66e1",
+            "ref": "dd8f51765525133471ab551d5da5bf05bbfe05aa",
             "version": "2.0.0"
         },
         "componenta/auth-jwt": {
@@ -115,7 +115,7 @@
             "version": "2.0.0"
         },
         "componenta/auth-session-database": {
-            "ref": "11c5b6e56c76c9680290afee77bb42cc33051972",
+            "ref": "167676cec85137854a6d36d538e26621b98dadfe",
             "version": "2.0.0"
         },
         "componenta/auth-session-http": {
