@@ -42,7 +42,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: componenta/skeleton
-          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'audit/verified-2026-12-01' }}
+          ref: ${{ github.repository == 'componenta/skeleton' && github.sha || 'audit/verified-2026-12-02' }}
           persist-credentials: false
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
