@@ -15,7 +15,7 @@ For a revision newer than a published tag, the projected version identifies its 
 
 The remote mode fetches public GitHub sources. A package workflow can override exactly one inventory entry with `COMPONENTA_REPOSITORY=componenta/package` and `COMPONENTA_REVISION=<commit>`. Both values are required together. The reusable workflow takes these values as `repository` and `revision` inputs. Use `repository` in an inventory entry when its GitHub repository differs from the Composer package name, as with `componenta/http-cookie`.
 
-The current candidate graph uses local manifest updates for Validation App, Router App, Cycle App and WebSocket App. Use local mode with those working trees to verify the candidate graph before the dependency updates are published.
+The inventory pairs the Validation App tests with Validation 4. Use local mode to verify new changes to either package against the same dependency graph.
 
 Local mode copies tracked and nonignored untracked files from each named checkout. Locally deleted files stay deleted in the copy. Each snapshot records its commit, dirty file list, content digest and copied file count. Pass `--inventory=/path/to/sources.json` with `--sources` to test a different local combination. A source entry can specify its checkout directory with `directory` when it differs from the package name. The runner records the inventory digest. A dirty snapshot cannot be reproduced from its Git commit alone. Input checkouts and their installed dependencies are never changed. Source symlinks that leave a checkout are rejected.
 
@@ -40,7 +40,7 @@ After the participating branches are published, other packages can call the cent
 ```yaml
 jobs:
   application-build:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@audit/verified-2026-12-01
+    uses: componenta/skeleton/.github/workflows/build-integration.yml@audit/source-integration-2026-12-05
     with:
       repository: ${{ github.repository }}
       revision: ${{ github.sha }}

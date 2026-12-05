@@ -180,7 +180,7 @@
             "version": "4.0.0"
         },
         "componenta/cqrs-policy": {
-            "ref": "2c93986f0ed8de10a1666189fdcfa789fa003abf",
+            "ref": "c297f48c4fb3306f660dd825af7a85c833335534",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
@@ -195,7 +195,7 @@
             "version": "4.0.0"
         },
         "componenta/cqrs-transaction-cycle": {
-            "ref": "1147166a7bada41ef8e371843d85e20bb93ed0ba",
+            "ref": "299a2a6ca27abf9cc9e97c80d881f83e891af523",
             "version": "3.1.0",
             "test": {
                 "runner": "pest",
