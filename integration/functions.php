@@ -276,20 +276,20 @@ POWERSHELL;
 function installTestBootstrap(string $project, string $vendor, array $manifests): void
 {
     directory($project . '/vendor/pestphp/pest/bin');
-    // A package-local autoload entry point must also expose Composer's generated
-    // metadata. Some subprocess contract tests read autoload_files.php directly.
-    // Resolve the original Composer directory instead of copying its generated
-    // PHP files: those contain __DIR__-relative paths to the shared source graph.
-    $composerMetadata = $project . '/vendor/composer';
-    $composerSource = $vendor . '/composer';
-    if (!is_dir($composerSource)) {
-        throw new RuntimeException('Shared Composer metadata directory is missing.');
-    }
-    if (!file_exists($composerMetadata) && !is_link($composerMetadata)) {
-        linkDirectory($composerSource, $composerMetadata, $project . '/vendor/composer-junction.log');
-    }
-    if (realpath($composerMetadata) !== realpath($composerSource)) {
-        throw new RuntimeException('Package Composer metadata points to a different dependency graph.');
+    // Subprocess tests read Composer metadata directly. PHPStan also resolves
+    // Componenta dependency paths relative to the analyzed package's vendor.
+    foreach (['composer', 'componenta'] as $name) {
+        $local = $project . '/vendor/' . $name;
+        $shared = $vendor . '/' . $name;
+        if (!is_dir($shared)) {
+            throw new RuntimeException('Shared vendor directory is missing: ' . $name);
+        }
+        if (!file_exists($local) && !is_link($local)) {
+            linkDirectory($shared, $local, $project . '/vendor/' . $name . '-junction.log');
+        }
+        if (realpath($local) !== realpath($shared)) {
+            throw new RuntimeException('Package vendor points to a different dependency graph: ' . $name);
+        }
     }
 
     $code = "<?php\ndeclare(strict_types=1);\n\$loader = require " . var_export($vendor . '/autoload.php', true) . ";\n";
