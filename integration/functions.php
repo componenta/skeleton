@@ -282,7 +282,10 @@ function installTestBootstrap(string $project, string $vendor, array $manifests)
         $local = $project . '/vendor/' . $name;
         $shared = $vendor . '/' . $name;
         if (!is_dir($shared)) {
-            throw new RuntimeException('Shared vendor directory is missing: ' . $name);
+            if ($name === 'componenta') {
+                continue;
+            }
+            throw new RuntimeException('Shared Composer metadata directory is missing.');
         }
         if (!file_exists($local) && !is_link($local)) {
             linkDirectory($shared, $local, $project . '/vendor/' . $name . '-junction.log');

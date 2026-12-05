@@ -188,7 +188,7 @@ final class ProcessIsolationTest extends TestCase
         }
     }
 
-    public function testPackageBootstrapExposesTheSharedComposerFilesThroughItsOwnVendor(): void
+    public function testPackageBootstrapExposesSharedVendorFilesWhenInstalled(): void
     {
         $project = $this->root . '/package-suite';
         $vendor = $this->root . '/shared-vendor';
@@ -201,19 +201,30 @@ final class ProcessIsolationTest extends TestCase
 
         $inputs = [['root' => $project, 'manifest' => []]];
         $link = $project . '/vendor/composer';
+        $componenta = $project . '/vendor/componenta';
         try {
             installTestBootstrap($project, $vendor, $inputs);
             self::assertSame(realpath($vendor . '/composer'), realpath($link));
             self::assertFileExists($link . '/autoload_files.php');
             $metadata = require $link . '/autoload_files.php';
             self::assertSame(realpath($vendor . '/composer'), $metadata['origin']);
+            self::assertDirectoryDoesNotExist($componenta);
+
+            mkdir($vendor . '/componenta/dependency/src', 0700, true);
+            file_put_contents($vendor . '/componenta/dependency/src/Service.php', '<?php // installed dependency');
+            installTestBootstrap($project, $vendor, $inputs);
+            self::assertSame(realpath($vendor . '/componenta'), realpath($componenta));
+            self::assertFileExists($componenta . '/dependency/src/Service.php');
 
             // A repeated bootstrap must retain exactly the same selected graph.
             installTestBootstrap($project, $vendor, $inputs);
             self::assertSame(realpath($vendor . '/composer'), realpath($link));
+            self::assertSame(realpath($vendor . '/componenta'), realpath($componenta));
         } finally {
-            if (is_dir($link)) {
-                $this->removeDirectoryLink($link);
+            foreach ([$link, $componenta] as $path) {
+                if (is_dir($path)) {
+                    $this->removeDirectoryLink($path);
+                }
             }
         }
     }
