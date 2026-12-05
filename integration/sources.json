@@ -291,7 +291,7 @@
             }
         },
         "componenta/http-body-parsing-middleware": {
-            "ref": "efb1858ca6534068a228b9e7388c87a293c5e6b2",
+            "ref": "acf6ee68d63ebb71416096b40155cb1b6952edda",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -607,7 +607,7 @@
             "version": "4.0.0"
         },
         "componenta/validation-app": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "fc0383e64d9cf742168b57856f377370422bc1c7",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
