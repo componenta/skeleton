@@ -10,7 +10,7 @@
     },
     "sources": {
         "componenta/app": {
-            "ref": "0a77c0ce0e29d116ccb6a45033f95a2d1f496166",
+            "ref": "5c516528a72893bc58f320aa946f47efefe9323f",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -69,15 +69,15 @@
             }
         },
         "componenta/auth-magic-link": {
-            "ref": "7b79a12c00c3befd8816fbfe6ca85c70cea68ca1",
+            "ref": "43d72776ca037852a0a51df68289359e398a3d70",
             "version": "3.0.0"
         },
         "componenta/auth-otp": {
-            "ref": "2df8ab783bf37a4b209bd4b907abf69775e61bf7",
+            "ref": "464fd873b63b17fd76b85187eeff00d1071839fb",
             "version": "3.0.0"
         },
         "componenta/auth-password": {
-            "ref": "2ab6709ab476954b69a59cc52cdb3dcec11842e3",
+            "ref": "9ee7b703786d753e3cc30afdc3ac4b3ee6f17c5e",
             "version": "3.0.0"
         },
         "componenta/auth-recovery-code": {
@@ -91,7 +91,7 @@
             }
         },
         "componenta/auth-remember-me": {
-            "ref": "4dbe6a17c98a6ab0b0ec793dc8a653dbad1507e5",
+            "ref": "0948d413036cb1e7657c6325ab0bdf295c848f69",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
@@ -123,8 +123,8 @@
             "version": "3.0.0"
         },
         "componenta/auth-token": {
-            "ref": "10e85d4a187fb3d64765bfeeec67e95b82cf1251",
-            "version": "1.1.0",
+            "ref": "088fc37b5b2b08cf81383bbb80c9f96dc8611e6a",
+            "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -133,8 +133,8 @@
             }
         },
         "componenta/backoff": {
-            "ref": "45a4a9804fcc399e95cdacc97d1800214fb4a573",
-            "version": "1.0.0"
+            "ref": "112e0cbbd4bb68858414f08a75ee89e382a73719",
+            "version": "1.1.0"
         },
         "componenta/byte": {
             "ref": "66267144eda55a1eed7bfd1b45aab9ce02467308",
@@ -153,7 +153,7 @@
             "version": "2.0.0"
         },
         "componenta/composer-plugin": {
-            "ref": "a8bc21b55685e52f37fe447731b65922e8449cc9",
+            "ref": "6e9bf8b2abdfdaa7e6e8a1686e1655af3556db45",
             "version": "2.0.1"
         },
         "componenta/config": {
@@ -165,7 +165,7 @@
             "version": "5.0.0"
         },
         "componenta/cqrs-app": {
-            "ref": "95b4f6fc6ea6459039c7c940b7a0663251002381",
+            "ref": "e015656f1348aed91efe515e8312b19edd94a7c6",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -267,12 +267,12 @@
             "version": "2.0.0"
         },
         "componenta/file-reader": {
-            "ref": "c37a19bc014ed1096de3bacb0c199d23cd4b1dd3",
-            "version": "1.0.0"
+            "ref": "72317698b165fea0c50044471c7fd65d418080aa",
+            "version": "1.0.1"
         },
         "componenta/file-writer": {
-            "ref": "cece7f4c317b9fe1b2b2da392333465f99d42003",
-            "version": "1.0.0"
+            "ref": "66a95d4bb41994f33312d1e40702558fe0f92864",
+            "version": "1.0.1"
         },
         "componenta/filter": {
             "ref": "26d567a1dbe0660c7d9e0c90b0cf489282b9b4b5",
@@ -461,7 +461,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "352583956b0541d6be812b8c3f953c7266423b73",
+            "ref": "2d6a1f21cf8aa4668a1a81a1181e289e3b94506d",
             "version": "1.0.0"
         },
         "componenta/paginator": {
@@ -517,8 +517,8 @@
             }
         },
         "componenta/resource-stream-reader": {
-            "ref": "a892b62464345419152506eaae4d7ec81c8c8aa4",
-            "version": "1.0.0"
+            "ref": "e7e8d2886d9fbc311655c6f10531ef124bf41522",
+            "version": "1.0.1"
         },
         "componenta/resource-stream-writer": {
             "ref": "1d80b96c2a4f5a1c26d3697252c97e6ff0a3e19e",
@@ -576,8 +576,8 @@
             }
         },
         "componenta/stream-reader": {
-            "ref": "b6e0f105698f6002e9c437b01247c6dc1717494a",
-            "version": "1.1.0"
+            "ref": "c45949ee1b663a337bfa6dddd4421920b72ef69b",
+            "version": "1.1.1"
         },
         "componenta/stream-writer": {
             "ref": "13855a3a7f81a8a6939d6214076faf7254db4d41",
@@ -603,7 +603,7 @@
             "version": "1.0.2"
         },
         "componenta/validation": {
-            "ref": "9f16513689cddca34b452e850f002169044bb752",
+            "ref": "bae2671520b901b8e9b9a3221dee69e72c54e7b1",
             "version": "4.0.0"
         },
         "componenta/validation-app": {
