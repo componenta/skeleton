@@ -89,6 +89,25 @@ final class ProcessIsolationTest extends TestCase
         self::assertStringContainsString("git warning\n", $result['output']);
     }
 
+    public function testGitKeepsEmptyRuntimeConfigValuesInChildProcesses(): void
+    {
+        $index = (int) getenv('GIT_CONFIG_COUNT');
+        $next = $index + 1;
+        $result = command([
+            'git', '-c', 'componenta.testvalue=command line',
+            'config', '--null', '--get-all', 'componenta.testvalue',
+        ], $this->root, $this->root . '/git-config.log', false, [
+            'GIT_CONFIG_COUNT' => (string) ($next + 1),
+            'GIT_CONFIG_KEY_' . $index => 'componenta.testvalue',
+            'GIT_CONFIG_VALUE_' . $index => '',
+            'GIT_CONFIG_KEY_' . $next => 'componenta.testvalue',
+            'GIT_CONFIG_VALUE_' . $next => "quoted 'value'!",
+        ]);
+
+        self::assertSame(0, $result['exitCode'], $result['output']);
+        self::assertSame("\0quoted 'value'!\0command line\0", $result['stdout']);
+    }
+
     public function testSourceCopyUsesTheRequestedCheckoutDespiteInheritedGitWorkTree(): void
     {
         $source = $this->gitProject('selected', 'SelectedOnly.php');

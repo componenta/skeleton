@@ -119,13 +119,18 @@ function command(array $command, string $cwd, string $log, bool $mustSucceed = t
     ] as $name) {
         unset($environment[$name]);
     }
+    // Literal entries preserve empty values such as Git config resets on Windows.
+    $processEnvironment = [];
+    foreach (array_replace($environment, $environmentOverrides) as $name => $value) {
+        $processEnvironment[] = $name . '=' . $value;
+    }
     $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
     $process = proc_open(
         $command,
         [0 => ['file', $null, 'r'], 1 => $stdout, 2 => $stderr],
         $pipes,
         $cwd,
-        array_replace($environment, $environmentOverrides),
+        $processEnvironment,
     );
     if (!is_resource($process)) {
         throw new RuntimeException('Cannot start ' . $command[0]);
