@@ -236,7 +236,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "e0387b4f09ac9ad25146e73c2ec546d547387384",
+            "ref": "b01e3c1622499e72c593ffb1a9325abe0b26365a",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -461,7 +461,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "b4a1d42cf2165056070145584cd3aa8a4d4cc4d8",
+            "ref": "159d92d587ee4a0e50650e05c1ee0dee9c870e5c",
             "version": "1.0.0"
         },
         "componenta/paginator": {
@@ -588,7 +588,7 @@
             "version": "1.0.0"
         },
         "componenta/templater-app": {
-            "ref": "refactor/unified-application-build-2026-11-27",
+            "ref": "6a625304ec0075ba67a3094bdb3110019a17e9b6",
             "version": "1.3.0",
             "test": {
                 "runner": "pest",
