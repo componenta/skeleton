@@ -10,7 +10,7 @@
     },
     "sources": {
         "componenta/app": {
-            "ref": "5c516528a72893bc58f320aa946f47efefe9323f",
+            "ref": "3478cee4f6e932adbc38426f933f0be393e5af4d",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -59,7 +59,7 @@
             "version": "2.0.0"
         },
         "componenta/auth-jwt": {
-            "ref": "09dfa537bfb11199ec42f99b28428395fcf9092d",
+            "ref": "0f85c8f0de4e74b0a1d140608723126f0cfba16f",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -69,15 +69,15 @@
             }
         },
         "componenta/auth-magic-link": {
-            "ref": "43d72776ca037852a0a51df68289359e398a3d70",
+            "ref": "5b789a95c0b67b2ade024923c6d905dd39e25e4a",
             "version": "3.0.0"
         },
         "componenta/auth-otp": {
-            "ref": "464fd873b63b17fd76b85187eeff00d1071839fb",
+            "ref": "5a7b6e4260523d6ec6f50ad957cc6ebce921649d",
             "version": "3.0.0"
         },
         "componenta/auth-password": {
-            "ref": "9ee7b703786d753e3cc30afdc3ac4b3ee6f17c5e",
+            "ref": "bcb7ee55ea07b96aa4067b692b2f94f55e047043",
             "version": "3.0.0"
         },
         "componenta/auth-recovery-code": {
@@ -91,7 +91,7 @@
             }
         },
         "componenta/auth-remember-me": {
-            "ref": "0948d413036cb1e7657c6325ab0bdf295c848f69",
+            "ref": "e880650b825736a9f154fbb69873000447954cef",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
