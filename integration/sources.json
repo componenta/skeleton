@@ -236,7 +236,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "088d9ef53b854a53c6a6193c8cf579f2f1e33e27",
+            "ref": "90a257136e677147997ed099feb4ff61d0838dbe",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -461,7 +461,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "2d6a1f21cf8aa4668a1a81a1181e289e3b94506d",
+            "ref": "b4a1d42cf2165056070145584cd3aa8a4d4cc4d8",
             "version": "1.0.0"
         },
         "componenta/paginator": {
@@ -607,7 +607,7 @@
             "version": "4.0.0"
         },
         "componenta/validation-app": {
-            "ref": "fc0383e64d9cf742168b57856f377370422bc1c7",
+            "ref": "86fc827560fab61d9ae4759894fcc1b45d57661c",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
