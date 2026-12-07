@@ -21,6 +21,11 @@ on:
         description: Revision for the optional repository override
         required: false
         type: string
+      candidate_zips:
+        description: Install and build all presets from ZIPs of the verified sources
+        required: false
+        type: boolean
+        default: false
       release_version:
         description: Stable Skeleton version to verify from Packagist
         required: false
@@ -74,14 +79,14 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5.13'
-          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter
+          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter, zip
           coverage: none
           tools: composer:v2
       - name: Create the isolated Auth Session test database
         run: >-
           php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))->exec("CREATE DATABASE auth_session_test");'
       - name: Resolve sources and run integration suites
-        run: php integration/run.php
+        run: php integration/run.php --work="$GITHUB_WORKSPACE/integration/.work/source"
         env:
           COMPONENTA_REPOSITORY: ${{ inputs.repository || github.repository }}
           COMPONENTA_REVISION: ${{ inputs.revision || github.sha }}
@@ -96,6 +101,12 @@ jobs:
           AUTH_SESSION_TEST_PG_PORT: '5432'
           AUTH_SESSION_TEST_PG_USER: postgres
           AUTH_SESSION_TEST_PG_PASSWORD: postgres
+      - name: Install and build every preset from candidate ZIPs
+        if: ${{ inputs.candidate_zips }}
+        run: |
+          source_workspace="$GITHUB_WORKSPACE/integration/.work/source"
+          version="$(php integration/build-candidate-catalog.php "$source_workspace")"
+          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json"
       - name: Upload source locks, dependency locks and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -113,6 +124,19 @@ jobs:
             integration/.work/*/presets/*/composer.generated.json
             integration/.work/*/presets/*/composer.json
             integration/.work/*/presets/*/composer.lock
+
+      - name: Upload candidate ZIP verification results
+        if: ${{ always() && inputs.candidate_zips }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: application-candidate-zip-integration
+          include-hidden-files: true
+          if-no-files-found: warn
+          path: |
+            integration/.work/source/candidate-catalog/packages.json
+            integration/.work/*-releases-*/report.json
+            integration/.work/*-releases-*/logs/
+            integration/.work/*-releases-*/presets/*/composer.lock
 
   release-integration:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.release_version }}

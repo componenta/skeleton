@@ -66,6 +66,6 @@ To run the same checks against a local Composer ZIP repository before publishing
 php integration/release.php --version=X.Y.Z --catalog=/absolute/path/to/packages.json
 ```
 
-Use a Composer repository `packages.json` that contains Skeleton and every required Componenta version with ZIP distribution metadata and checksums. The runner uses an isolated Composer home and restricts Componenta resolution to that catalog. Packagist supplies third-party packages. The generated project's manifest stays free of local repositories. Candidate archive verification is a local test of the release graph.
+Use a Composer repository `packages.json` that contains Skeleton and every required Componenta version with ZIP distribution metadata and checksums. The runner uses an isolated Composer home and restricts Componenta resolution to that catalog. Packagist supplies third-party packages. The generated project's manifest stays free of local repositories. The `candidate_zips` workflow input creates the catalog from the verified remote source run and tests the resulting archives.
 
 Both runners accept `--work` for a new absolute path, including Windows drive paths. Set `COMPONENTA_COMPOSER_PHAR` to use a Composer PHAR with the same PHP executable as the gate. On Windows the source runner uses NTFS junctions for shared Composer metadata. The test for an actual relative file symlink reports a skip when PHP cannot create one.
