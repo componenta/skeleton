@@ -844,7 +844,7 @@
             }
         },
         "componenta/number": {
-            "ref": "256dc25dc9d569785ddc4900d1ea0e862bcf59b1",
+            "ref": "bbc7cccc2e4fa42d08d243cda0143d9e28b5e653",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
