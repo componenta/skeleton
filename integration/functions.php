@@ -330,8 +330,15 @@ function junitSummary(string $path): array
     if (!is_file($path)) {
         throw new RuntimeException('Test runner did not produce JUnit output: ' . $path);
     }
+    $report = file_get_contents($path);
+    if ($report === false) {
+        throw new RuntimeException('Cannot read JUnit output: ' . $path);
+    }
+
+    // Pest may put raw binary dataset names in PHPUnit's XML attributes.
+    // Repair their encoding without relaxing XML parsing or rewriting the report.
     $document = new DOMDocument();
-    if (!$document->load($path, LIBXML_NONET)) {
+    if (!$document->loadXML(mb_scrub($report, 'UTF-8'), LIBXML_NONET)) {
         throw new RuntimeException('Invalid JUnit output: ' . $path);
     }
     $cases = $document->getElementsByTagName('testcase');
