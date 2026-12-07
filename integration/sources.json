@@ -179,7 +179,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/cqrs-app": {
