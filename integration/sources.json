@@ -21,7 +21,7 @@
             }
         },
         "componenta/app-console": {
-            "ref": "f7c09da8c8866e29e47f76c3ee3ed659dca6a42e",
+            "ref": "02c86b694dc8172aee22531b2c79a499e6abb900",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
