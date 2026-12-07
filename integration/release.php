@@ -182,6 +182,10 @@ try {
             ];
             echo 'Passed ' . $preset . ' with ' . count($selected) . " Componenta ZIPs.\n";
         } catch (Throwable $error) {
+            $applicationLog = $project . '/log/error.log';
+            if (is_file($applicationLog)) {
+                copy($applicationLog, $work . '/logs/' . $preset . '-application-error.log');
+            }
             $report['presets'][$preset] = ['passed' => false, 'error' => $error->getMessage()];
             fwrite(STDERR, $preset . ': ' . $error->getMessage() . "\n");
         }
