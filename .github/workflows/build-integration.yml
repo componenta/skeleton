@@ -37,6 +37,28 @@ jobs:
     if: ${{ !inputs.release_version }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: cqrs_transport
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+      redis:
+        image: redis:7.4
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - name: Check out the central harness
         uses: actions/checkout@v4
@@ -48,7 +70,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5.13'
-          extensions: ctype, curl, dom, fileinfo, mbstring, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter
+          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter
           coverage: none
           tools: composer:v2
       - name: Resolve sources and run integration suites
@@ -56,6 +78,10 @@ jobs:
         env:
           COMPONENTA_REPOSITORY: ${{ inputs.repository || github.repository }}
           COMPONENTA_REVISION: ${{ inputs.revision || github.sha }}
+          COMPONENTA_TEST_REDIS_PORT: '16379'
+          CQRS_TRANSPORT_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=cqrs_transport
+          CQRS_TRANSPORT_TEST_MYSQL_USER: root
+          CQRS_TRANSPORT_TEST_MYSQL_PASSWORD: root
       - name: Upload source locks, dependency locks and test reports
         if: always()
         uses: actions/upload-artifact@v4

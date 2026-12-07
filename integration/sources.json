@@ -43,7 +43,7 @@
             }
         },
         "componenta/app-roadrunner": {
-            "ref": "26b171276b698031bf0f23586a11362a817bd3e5",
+            "ref": "ef2e94cfffee016d17e6a6cb10a789c7258adb27",
             "version": "4.0.0",
             "test": {
                 "runner": "pest",
@@ -215,8 +215,14 @@
             }
         },
         "componenta/cqrs-lock": {
-            "ref": "ce37e893e8091a0f4eb2b6a49bdd1cd44eac2c87",
-            "version": "4.0.0"
+            "ref": "1005ebb03ae9cc234736da9452c7ef9d502ac73c",
+            "version": "4.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
         },
         "componenta/cqrs-policy": {
             "ref": "c297f48c4fb3306f660dd825af7a85c833335534",
@@ -230,8 +236,14 @@
             }
         },
         "componenta/cqrs-retry": {
-            "ref": "b04dfd6b566e4b131d7495679ada9946bd2cc708",
-            "version": "4.0.0"
+            "ref": "8d880c390491f9bec7ac82aa80dfe53153fb6fe5",
+            "version": "4.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
         },
         "componenta/cqrs-transaction-cycle": {
             "ref": "299a2a6ca27abf9cc9e97c80d881f83e891af523",
@@ -255,6 +267,36 @@
                 ]
             }
         },
+        "componenta/cqrs-transport-console": {
+            "ref": "cd7a337b152f05d995cebd1e7506ebb7ccf23aff",
+            "version": "3.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/cqrs-transport-cycle": {
+            "ref": "b3142d97a5a717e39ba8a3512bfe022dab74f77e",
+            "version": "2.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/cqrs-transport-redis": {
+            "ref": "33c0d70bf7fb41f39ebf51cfa200e07382ea14c7",
+            "version": "1.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/cycle": {
             "ref": "ff53430095c6f7b65c9cc892d2795bcb3076d5e7",
             "version": "2.0.0"
@@ -275,7 +317,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "d44ac91f4ccdf019ceda66c0a37a1bceca30db2d",
+            "ref": "3c1ec10eb77940af8c7e44043eb9f4fa546cfe14",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -284,6 +326,16 @@
                     "--compact"
                 ],
                 "nativeComposer": true
+            }
+        },
+        "componenta/duration": {
+            "ref": "bed7a84ca18dc2156000e34dca08ba9d28be4176",
+            "version": "2.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "tests"
+                ]
             }
         },
         "componenta/email": {
@@ -311,6 +363,27 @@
                 ]
             }
         },
+        "componenta/error-renderer-ignition": {
+            "ref": "86cf41f0cbf02d77ecd55267ef069e1cb2354146",
+            "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--bootstrap=vendor/autoload.php",
+                    "tests"
+                ]
+            }
+        },
+        "componenta/event": {
+            "ref": "119ee9250112a9284e829cee3584eae1368de983",
+            "version": "1.0.1",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
+        },
         "componenta/file-reader": {
             "ref": "72317698b165fea0c50044471c7fd65d418080aa",
             "version": "1.0.1"
@@ -322,6 +395,10 @@
         "componenta/filter": {
             "ref": "26d567a1dbe0660c7d9e0c90b0cf489282b9b4b5",
             "version": "2.2.0"
+        },
+        "componenta/gd-image-processor": {
+            "ref": "715abd0d24b4ed071cc2ab1f68e0d2d6da54dd62",
+            "version": "1.0.0"
         },
         "componenta/http": {
             "ref": "0d40e931bbdbcb5f807f1611f379ed0690437c7b",
@@ -392,6 +469,26 @@
             "ref": "46269c4c83f5ed9de71392d3e4b526ff7fed375d",
             "version": "2.0.0"
         },
+        "componenta/http-paginate-interceptor": {
+            "ref": "8e185b65b7f457732203359309ada98835dc1553",
+            "version": "1.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/http-pagination": {
+            "ref": "1ff705d906108fa67c8db0752748804e65384683",
+            "version": "1.0.1",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "tests"
+                ]
+            }
+        },
         "componenta/http-psr": {
             "ref": "d9269fbd30caeba66718565cfb895fa08e27800c",
             "version": "1.2.0",
@@ -451,6 +548,16 @@
                 ]
             }
         },
+        "componenta/http-respond-interceptor": {
+            "ref": "560619fd535fa88946dc2ca92b71015440cf1786",
+            "version": "2.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/http-responder": {
             "ref": "83a5232eaccb1ee215a2b8889560f8edd998190c",
             "version": "3.0.0",
@@ -462,13 +569,47 @@
                 ]
             }
         },
+        "componenta/http-throttle-middleware": {
+            "ref": "c5df6dc9e878e73045b53202c52a62c74a3bc868",
+            "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/identity": {
             "ref": "ea9f7e246bfe7ad23da3575cd4cb6d680a4ace13",
             "version": "1.2.0"
         },
+        "componenta/image-compressor": {
+            "ref": "7b478af8e460e3399704e49ffe563ac0c1e1f22d",
+            "version": "2.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/image-converter": {
+            "ref": "19c786f92cff01e4ed8e1f870a4eb103ab57f591",
+            "version": "2.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/image-metadata": {
             "ref": "416511b9539a550fdf53e5a66575c1064f092b3f",
             "version": "1.0.0"
+        },
+        "componenta/image-processing": {
+            "ref": "ace21cc6ce1c786d9e2e1697c974971f81c8d6d4",
+            "version": "1.1.0"
         },
         "componenta/interceptor": {
             "ref": "5d8a1a80738a34b6a123ead57db43d1e45e5cd85",
@@ -518,7 +659,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "226ed8016f61cce9a99f5a4682a40a1f63c5e450",
+            "ref": "52dc3deb71fccc669475fb98124227468264a894",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
@@ -529,8 +670,14 @@
             }
         },
         "componenta/paginator": {
-            "ref": "f39ad88ad7278b13639ab4393032849c9e4b9401",
-            "version": "1.0.0"
+            "ref": "891dd0afe21c2f5f57046b42f0d87e7b9c5c979f",
+            "version": "1.0.1",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "tests"
+                ]
+            }
         },
         "componenta/password": {
             "ref": "d05ffe6abf66604b3b7e8a760667ae4382cbaf70",
@@ -557,6 +704,36 @@
         "componenta/policy": {
             "ref": "be9e0d615f77e07cb822749591ffd6bd96064459",
             "version": "4.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
+        },
+        "componenta/policy-app": {
+            "ref": "2dbddfc040beb3b67a4a3c931e46830b3de5b738",
+            "version": "3.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/queue": {
+            "ref": "7b5b4582ad398be9791e8fcc082098d896195040",
+            "version": "1.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
+        },
+        "componenta/queue-app": {
+            "ref": "9839035fbe5e361bcf2daadce10b4daa2af97353",
+            "version": "1.0.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -620,6 +797,16 @@
             "ref": "b6d44926ee69adfd1bc83cfa989262197c2159c4",
             "version": "1.0.0"
         },
+        "componenta/serialize-interceptor": {
+            "ref": "46ee99f549b51f5a85388bffcbbe14f69f5b14aa",
+            "version": "2.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/session": {
             "ref": "39f2a05cab4f81c6af6da57d8aa3a37714b21728",
             "version": "2.0.0",
@@ -654,8 +841,14 @@
             "version": "1.0.0"
         },
         "componenta/templater": {
-            "ref": "9bbf89a77085dde7f19221d819ce3d4c4eef53e2",
-            "version": "1.0.0"
+            "ref": "f23b00572bd892083c08fce3d37746838de16cd8",
+            "version": "1.0.1",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "tests"
+                ]
+            }
         },
         "componenta/templater-app": {
             "ref": "6a625304ec0075ba67a3094bdb3110019a17e9b6",
