@@ -106,8 +106,8 @@ jobs:
         run: |
           source_workspace="$GITHUB_WORKSPACE/integration/.work/source"
           version="$(php integration/build-candidate-catalog.php "$source_workspace")"
-          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json"
-          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --prefer-lowest
+          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --inventory=integration/sources.json
+          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --inventory=integration/sources.json --prefer-lowest
       - name: Upload source locks, dependency locks and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -155,7 +155,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Install and build every Skeleton preset from published releases
-        run: php integration/release.php --version="$SKELETON_RELEASE_VERSION"
+        run: php integration/release.php --version="$SKELETON_RELEASE_VERSION" --inventory=integration/sources.json
         env:
           SKELETON_RELEASE_VERSION: ${{ inputs.release_version }}
       - name: Upload releases, dependency locks and test logs

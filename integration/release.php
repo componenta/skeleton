@@ -61,9 +61,9 @@ try {
     if (PHP_VERSION_ID < 80513) {
         throw new RuntimeException('PHP 8.5.13 or newer is required.');
     }
-    $options = getopt('', ['version:', 'catalog:', 'work:', 'prefer-lowest', 'help']);
+    $options = getopt('', ['version:', 'catalog:', 'inventory:', 'work:', 'prefer-lowest', 'help']);
     if (isset($options['help'])) {
-        echo "Usage: php integration/release.php --version=X.Y.Z [--catalog=/path/to/packages.json] [--work=/new/absolute/directory] [--prefer-lowest]\n";
+        echo "Usage: php integration/release.php --version=X.Y.Z [--catalog=/path/to/packages.json] [--inventory=/path/to/sources.json] [--work=/new/absolute/directory] [--prefer-lowest]\n";
         exit(0);
     }
     $version = $options['version'] ?? '';
@@ -71,6 +71,16 @@ try {
         throw new RuntimeException('--version must identify one stable Skeleton release.');
     }
     $version = ltrim($version, 'v');
+    $planned = null;
+    if (isset($options['inventory'])) {
+        $inventory = readJson($options['inventory']);
+        if (($inventory['format'] ?? null) !== 1 || !is_array($inventory['sources'] ?? null)) {
+            throw new RuntimeException('--inventory must point to a format 1 integration sources.json.');
+        }
+        $planned = $inventory['sources'];
+        verifyPlannedReleaseVersions(['componenta/skeleton' => ['version' => $version]], $planned);
+        $report['releaseInventorySha256'] = hash_file('sha256', $options['inventory']);
+    }
     $catalog = null;
     $config = [];
     if (isset($options['catalog'])) {
@@ -147,6 +157,9 @@ try {
             $lock = readJson($project . '/composer.lock');
             $installed = readJson($project . '/vendor/composer/installed.json');
             $selected = verifyReleaseLock($lock, $installed, $catalog);
+            if ($planned !== null) {
+                verifyPlannedReleaseVersions($selected, $planned);
+            }
             foreach (array_keys($manifest['require']) as $name) {
                 if (str_starts_with($name, 'componenta/') && !isset($selected[$name])) {
                     throw new RuntimeException('Expected a locked Componenta dependency: ' . $name);

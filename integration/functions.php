@@ -24,6 +24,26 @@ function writeJson(string $path, array $value): void
     }
 }
 
+/**
+ * @param array<string, array{version:string}> $installed
+ * @param array<string, array{version:string}> $sources
+ */
+function verifyPlannedReleaseVersions(array $installed, array $sources): void
+{
+    foreach ($installed as $name => $package) {
+        $planned = $sources[$name]['version'] ?? null;
+        if (!is_string($planned)) {
+            throw new RuntimeException('No planned release version for ' . $name . '.');
+        }
+
+        $expected = ltrim($planned, 'v');
+        $version = ltrim($package['version'], 'v');
+        if ($version !== $expected) {
+            throw new RuntimeException('Expected ' . $name . ' ' . $expected . ', installed ' . $version . '.');
+        }
+    }
+}
+
 function directory(string $path): void
 {
     if (!is_dir($path) && !mkdir($path, 0755, true) && !is_dir($path)) {
