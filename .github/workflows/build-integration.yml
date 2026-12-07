@@ -116,15 +116,15 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           path: |
-            integration/.work/*/source-lock.json
-            integration/.work/*/composer.json
-            integration/.work/*/composer.lock
-            integration/.work/*/native-locks/*.json
-            integration/.work/*/report.json
-            integration/.work/*/logs/
-            integration/.work/*/presets/*/composer.generated.json
-            integration/.work/*/presets/*/composer.json
-            integration/.work/*/presets/*/composer.lock
+            integration/.work/source/source-lock.json
+            integration/.work/source/composer.json
+            integration/.work/source/composer.lock
+            integration/.work/source/native-locks/*.json
+            integration/.work/source/report.json
+            integration/.work/source/logs/
+            integration/.work/source/presets/*/composer.generated.json
+            integration/.work/source/presets/*/composer.json
+            integration/.work/source/presets/*/composer.lock
 
       - name: Upload candidate ZIP verification results
         if: ${{ always() && inputs.candidate_zips }}
