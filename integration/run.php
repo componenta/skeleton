@@ -133,7 +133,7 @@ try {
         if ($name !== 'componenta/skeleton') {
             $add([$name => $spec['version']]);
         }
-        if (isset($spec['test'])) {
+        if (isset($spec['test']) && !($spec['test']['nativeComposer'] ?? false)) {
             $add($manifests[$name]['require-dev'] ?? []);
         }
     }
@@ -183,14 +183,13 @@ try {
         if ($project !== $base) {
             $entries[] = ['root' => $project, 'manifest' => readJson($project . '/composer.json')];
         }
-        if (($suite['nativeComposer'] ?? false) === true) {
+        $nativeComposer = ($suite['nativeComposer'] ?? false) === true;
+        if ($nativeComposer) {
             if ($project !== $base) {
                 throw new RuntimeException('Native Composer mode requires a package-root test suite.');
             }
-            // Some tooling tests launch their own Pest mutation subprocesses.
-            // Their project needs native Composer plugin/bootstrap metadata, not
-            // only the cross-package autoloader that ordinary tests can share.
-            // Keep its dependencies pinned to these same source snapshots.
+            // Some suites require their own Composer bootstrap or development
+            // dependencies. Keep their runtime dependencies on the same sources.
             $projectRepository = [
                 'type' => 'path',
                 'url' => '../*',
@@ -205,6 +204,8 @@ try {
                 'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts',
             ), $project, $nativeLog);
             command(composerCommand('check-platform-reqs', '--no-interaction'), $project, $nativeLog);
+            $nativeLockPath = $work . '/native-locks/' . $suite['name'] . '.json';
+            directory(dirname($nativeLockPath));
             $nativeLock = readJson($project . '/composer.lock');
             foreach (array_merge($nativeLock['packages'], $nativeLock['packages-dev'] ?? []) as $nativePackage) {
                 $name = $nativePackage['name'];
@@ -212,12 +213,18 @@ try {
                     throw new RuntimeException('Native test bootstrap selected another source version: ' . $name);
                 }
             }
+            if (!copy($project . '/composer.lock', $nativeLockPath)) {
+                throw new RuntimeException('Could not retain native Composer lock for ' . $suite['name']);
+            }
         } else {
             installTestBootstrap($project, $work . '/vendor', $entries);
         }
         $junit = $work . '/logs/' . $suite['name'] . '.xml';
         $log = $work . '/logs/' . $suite['name'] . '.log';
-        $binary = $suite['runner'] === 'pest' ? $project . '/vendor/pestphp/pest/bin/pest' : $work . '/vendor/phpunit/phpunit/phpunit';
+        $phpunitVendor = $nativeComposer ? $project . '/vendor' : $work . '/vendor';
+        $binary = $suite['runner'] === 'pest'
+            ? $project . '/vendor/pestphp/pest/bin/pest'
+            : $phpunitVendor . '/phpunit/phpunit/phpunit';
         $argv = [PHP_BINARY, $binary, ...($suite['args'] ?? []), '--colors=never', '--log-junit=' . $junit];
         echo 'Testing ' . $suite['name'] . "...\n";
         $started = microtime(true);
@@ -228,6 +235,9 @@ try {
             $summary['passed'] = $result['exitCode'] === 0 && $summary['tests'] > $summary['skipped'] && $summary['failures'] === 0 && $summary['errors'] === 0;
         } catch (Throwable $error) {
             $summary += ['passed' => false, 'error' => $error->getMessage()];
+        }
+        if ($nativeComposer) {
+            $summary['composerLockSha256'] = hash_file('sha256', $nativeLockPath);
         }
         $report['suites'][$suite['name']] = $summary;
         echo $suite['name'] . ': ' . json_encode($summary, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";

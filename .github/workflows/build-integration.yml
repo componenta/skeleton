@@ -83,6 +83,7 @@ jobs:
             integration/.work/*/source-lock.json
             integration/.work/*/composer.json
             integration/.work/*/composer.lock
+            integration/.work/*/native-locks/*.json
             integration/.work/*/report.json
             integration/.work/*/logs/
             integration/.work/*/presets/*/composer.generated.json

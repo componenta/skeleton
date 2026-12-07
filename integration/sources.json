@@ -580,7 +580,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml.dist"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/image-converter": {
@@ -590,7 +591,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml.dist"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/image-metadata": {
