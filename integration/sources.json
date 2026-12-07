@@ -412,7 +412,7 @@
             }
         },
         "componenta/di": {
-            "ref": "09ef3109da6955fb020f03a68a7d8baccfa5bfa0",
+            "ref": "ff075103a9a545ccd919ba5fef80869f7df9b0be",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -618,7 +618,7 @@
             }
         },
         "componenta/http-pagination": {
-            "ref": "1ff705d906108fa67c8db0752748804e65384683",
+            "ref": "54704d43424fc866f185453e3ac68af13bdced5e",
             "version": "1.0.1",
             "test": {
                 "runner": "pest",
@@ -844,7 +844,7 @@
             }
         },
         "componenta/number": {
-            "ref": "5ac489d3da12cc71d86db6a104c60fb36a0ced93",
+            "ref": "256dc25dc9d569785ddc4900d1ea0e862bcf59b1",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
