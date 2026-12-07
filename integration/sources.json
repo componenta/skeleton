@@ -412,7 +412,7 @@
             }
         },
         "componenta/di": {
-            "ref": "3d618dbd79d2c42156dc1e21e0201f7c805ee9fc",
+            "ref": "79ce2c167ba087b6f9df8a6ef25e69a5a292a766",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -845,7 +845,7 @@
             }
         },
         "componenta/number": {
-            "ref": "b4f594b9b03ad3a7f59795b5dff28d21d71284a6",
+            "ref": "c1b48559d66f323c98a588e4606746ae47f7b238",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
