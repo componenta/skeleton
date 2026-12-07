@@ -599,6 +599,7 @@
         },
         "componenta/http-emitter": {
             "ref": "46269c4c83f5ed9de71392d3e4b526ff7fed375d",
+            "releaseRef": "dbdd5938824e6d781922c299afe29b216b22dbed",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -663,7 +664,7 @@
             }
         },
         "componenta/http-psr-nyholm": {
-            "ref": "v2.0.0",
+            "ref": "b900d4a8c18c585a8e1330fdf0e876fab8037817",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",

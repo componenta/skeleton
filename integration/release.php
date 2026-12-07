@@ -159,6 +159,9 @@ try {
             $selected = verifyReleaseLock($lock, $installed, $catalog);
             if ($planned !== null) {
                 verifyPlannedReleaseVersions($selected, $planned);
+                if ($catalog === null) {
+                    verifyPlannedReleaseReferences($selected, $planned);
+                }
             }
             foreach (array_keys($manifest['require']) as $name) {
                 if (str_starts_with($name, 'componenta/') && !isset($selected[$name])) {

@@ -44,6 +44,25 @@ function verifyPlannedReleaseVersions(array $installed, array $sources): void
     }
 }
 
+/**
+ * @param array<string, array{reference:?string}> $installed
+ * @param array<string, array{ref:string, releaseRef?:string}> $sources
+ */
+function verifyPlannedReleaseReferences(array $installed, array $sources): void
+{
+    foreach ($installed as $name => $package) {
+        $expected = $sources[$name]['releaseRef'] ?? $sources[$name]['ref'] ?? null;
+        if (!is_string($expected) || preg_match('/\A[a-f0-9]{40}\z/D', $expected) !== 1) {
+            throw new RuntimeException('No exact release commit for ' . $name . '.');
+        }
+
+        if ($package['reference'] !== $expected) {
+            throw new RuntimeException('Published ZIP commit differs for ' . $name . '. Expected ' . $expected
+                . ', installed ' . ($package['reference'] ?? 'no reference') . '.');
+        }
+    }
+}
+
 function directory(string $path): void
 {
     if (!is_dir($path) && !mkdir($path, 0755, true) && !is_dir($path)) {

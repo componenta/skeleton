@@ -31,6 +31,38 @@ final class ReleaseVersionTest extends TestCase
         );
     }
 
+    public function testThePublishedZipUsesTheAuditedCommit(): void
+    {
+        $revision = str_repeat('a', 40);
+        $source = str_repeat('b', 40);
+
+        verifyPlannedReleaseReferences(
+            ['componenta/di' => ['reference' => $revision], 'componenta/http-emitter' => ['reference' => $revision]],
+            ['componenta/di' => ['ref' => $revision], 'componenta/http-emitter' => ['ref' => $source, 'releaseRef' => $revision]],
+        );
+        $this->addToAssertionCount(1);
+    }
+
+    #[DataProvider('unexpectedDistributions')]
+    public function testThePublishedZipRequiresAnExactPlannedCommit(?string $reference, string $planned, string $message): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage($message);
+
+        verifyPlannedReleaseReferences(
+            ['componenta/di' => ['reference' => $reference]],
+            ['componenta/di' => ['ref' => $planned]],
+        );
+    }
+
+    public static function unexpectedDistributions(): iterable
+    {
+        $planned = str_repeat('a', 40);
+        yield 'same version with different archive' => [str_repeat('b', 40), $planned, 'Published ZIP commit differs for componenta/di'];
+        yield 'missing dist reference' => [null, $planned, 'Published ZIP commit differs for componenta/di'];
+        yield 'unpinned inventory reference' => [$planned, 'v6.0.0', 'No exact release commit for componenta/di'];
+    }
+
     public static function unexpectedReleases(): iterable
     {
         yield 'older compatible release' => ['componenta/di', 'v6.0.0', 'Expected componenta/di 6.0.1, installed 6.0.0'];
