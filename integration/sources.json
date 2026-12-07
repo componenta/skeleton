@@ -287,16 +287,6 @@
                 ]
             }
         },
-        "componenta/cqrs-transport-redis": {
-            "ref": "33c0d70bf7fb41f39ebf51cfa200e07382ea14c7",
-            "version": "1.0.0",
-            "test": {
-                "runner": "pest",
-                "args": [
-                    "--configuration=phpunit.xml.dist"
-                ]
-            }
-        },
         "componenta/cycle": {
             "ref": "ff53430095c6f7b65c9cc892d2795bcb3076d5e7",
             "version": "2.0.0"
