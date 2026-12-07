@@ -61,9 +61,9 @@ try {
     if (PHP_VERSION_ID < 80513) {
         throw new RuntimeException('PHP 8.5.13 or newer is required.');
     }
-    $options = getopt('', ['version:', 'catalog:', 'work:', 'help']);
+    $options = getopt('', ['version:', 'catalog:', 'work:', 'prefer-lowest', 'help']);
     if (isset($options['help'])) {
-        echo "Usage: php integration/release.php --version=X.Y.Z [--catalog=/path/to/packages.json] [--work=/new/absolute/directory]\n";
+        echo "Usage: php integration/release.php --version=X.Y.Z [--catalog=/path/to/packages.json] [--work=/new/absolute/directory] [--prefer-lowest]\n";
         exit(0);
     }
     $version = $options['version'] ?? '';
@@ -98,6 +98,8 @@ try {
     $report['workspace'] = $work;
     $report['skeletonVersion'] = $version;
     $report['mode'] = $catalog === null ? 'packagist' : 'candidate-zips';
+    $preferLowest = isset($options['prefer-lowest']);
+    $report['dependencyPreference'] = $preferLowest ? 'lowest' : 'latest';
 
     // A dedicated Composer home excludes inherited repositories and plugin settings.
     $home = $work . '/composer-home';
@@ -125,19 +127,20 @@ try {
     }
 
     $composerOptions = ['--no-interaction', '--no-progress', '--prefer-dist', '--no-ansi'];
+    $updateOptions = $preferLowest ? [...$composerOptions, '--prefer-lowest', '--prefer-stable'] : $composerOptions;
     foreach (array_keys(INTEGRATION_PRESETS) as $preset) {
         echo 'Installing ' . $preset . " from Composer ZIP distributions...\n";
         $project = $work . '/presets/' . $preset;
         $log = $work . '/logs/' . $preset . '.log';
         try {
             $create = ['create-project', 'componenta/skeleton', $project, $version, '--remove-vcs', ...$composerOptions];
-            if ($preset === 'web') {
+            if ($preset === 'web' && !$preferLowest) {
                 $composer($create, $work, $log);
             } else {
                 // Composer cannot ask menu questions in a headless process.
                 $composer([...$create, '--no-install', '--no-scripts'], $work, $log);
                 command([PHP_BINARY, __DIR__ . '/install-preset.php', $project, $preset, $composerAutoload], $project, $log, environmentOverrides: $environment);
-                $composer(['update', ...$composerOptions], $project, $log);
+                $composer(['update', ...$updateOptions], $project, $log);
             }
             $manifest = verifyPreset($project, $preset);
             $composer(['check-platform-reqs', '--no-interaction', '--no-ansi'], $project, $log);

@@ -107,6 +107,7 @@ jobs:
           source_workspace="$GITHUB_WORKSPACE/integration/.work/source"
           version="$(php integration/build-candidate-catalog.php "$source_workspace")"
           php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json"
+          php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --prefer-lowest
       - name: Upload source locks, dependency locks and test reports
         if: always()
         uses: actions/upload-artifact@v4
