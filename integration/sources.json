@@ -412,7 +412,7 @@
             }
         },
         "componenta/di": {
-            "ref": "82d4cac2d19e48b995a8551ba9d5060d06962fb4",
+            "ref": "df3eebec015901beb4b2612b0e9ce0b31e4d5af4",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
