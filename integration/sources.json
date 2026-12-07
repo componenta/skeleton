@@ -42,6 +42,16 @@
                 ]
             }
         },
+        "componenta/app-roadrunner": {
+            "ref": "26b171276b698031bf0f23586a11362a817bd3e5",
+            "version": "4.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
         "componenta/arrayable": {
             "ref": "482acfddffa3b1b85e982d1bf4ab6c007d084a8a",
             "version": "1.0.0"
@@ -87,7 +97,7 @@
             "version": "3.0.0"
         },
         "componenta/auth-recovery-code": {
-            "ref": "bc1979d661a68e17a1126b002974d8a8bbb344a4",
+            "ref": "cb69c3e5d9589813be7a9773d19da7bcf105d8ac",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
@@ -137,6 +147,16 @@
         "componenta/auth-token": {
             "ref": "088fc37b5b2b08cf81383bbb80c9f96dc8611e6a",
             "version": "2.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
+                ]
+            }
+        },
+        "componenta/auth-totp": {
+            "ref": "73285e6f2c72e4102dd43123676e744d8321ce6e",
+            "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -255,7 +275,7 @@
             "version": "1.0.0"
         },
         "componenta/di": {
-            "ref": "f76345ffc2662104254d9e1b0df1f5fe3bff50fd",
+            "ref": "d44ac91f4ccdf019ceda66c0a37a1bceca30db2d",
             "version": "6.0.0",
             "test": {
                 "runner": "pest",
@@ -498,7 +518,7 @@
             "version": "3.0.0"
         },
         "componenta/number": {
-            "ref": "917e5cf87387df8e91d50b4b1c107805f3da088f",
+            "ref": "226ed8016f61cce9a99f5a4682a40a1f63c5e450",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
@@ -718,6 +738,16 @@
             "args": [
                 "analyse",
                 "--configuration=phpstan.neon",
+                "--no-progress",
+                "--no-ansi"
+            ]
+        },
+        {
+            "name": "app-roadrunner-phpstan",
+            "project": "app-roadrunner",
+            "binary": "phpstan/phpstan/phpstan",
+            "args": [
+                "analyse",
                 "--no-progress",
                 "--no-ansi"
             ]
