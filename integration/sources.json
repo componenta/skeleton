@@ -281,7 +281,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/cqrs": {
@@ -572,7 +573,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml.dist"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/http-cors-middleware": {
@@ -723,7 +725,8 @@
                 "args": [
                     "--configuration=phpunit.xml",
                     "--exclude-group=stress"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/image-compressor": {
@@ -1130,7 +1133,8 @@
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml"
-                ]
+                ],
+                "nativeComposer": true
             }
         },
         "componenta/websocket-app": {
@@ -1172,7 +1176,8 @@
             "runner": "pest",
             "args": [
                 "--configuration=phpunit.controlled.xml"
-            ]
+            ],
+            "nativeComposer": true
         }
     ],
     "presets": [
