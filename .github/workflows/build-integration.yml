@@ -50,6 +50,19 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: auth_session_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d auth_session_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
     steps:
       - name: Check out the central harness
         uses: actions/checkout@v4
@@ -61,9 +74,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5.13'
-          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter
+          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter
           coverage: none
           tools: composer:v2
+      - name: Create the isolated Auth Session test database
+        run: >-
+          php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))->exec("CREATE DATABASE auth_session_test");'
       - name: Resolve sources and run integration suites
         run: php integration/run.php
         env:
@@ -72,6 +88,14 @@ jobs:
           CQRS_TRANSPORT_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=cqrs_transport
           CQRS_TRANSPORT_TEST_MYSQL_USER: root
           CQRS_TRANSPORT_TEST_MYSQL_PASSWORD: root
+          AUTH_SESSION_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=auth_session_test
+          AUTH_SESSION_TEST_MYSQL_USER: root
+          AUTH_SESSION_TEST_MYSQL_PASSWORD: root
+          AUTH_SESSION_TEST_PG_DATABASE: auth_session_test
+          AUTH_SESSION_TEST_PG_HOST: 127.0.0.1
+          AUTH_SESSION_TEST_PG_PORT: '5432'
+          AUTH_SESSION_TEST_PG_USER: postgres
+          AUTH_SESSION_TEST_PG_PASSWORD: postgres
       - name: Upload source locks, dependency locks and test reports
         if: always()
         uses: actions/upload-artifact@v4
