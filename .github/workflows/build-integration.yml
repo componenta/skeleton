@@ -172,4 +172,3 @@ jobs:
             integration/.work/*-releases-*/logs/
             integration/.work/*-releases-*/presets/*/composer.lock
             integration/.work/*-releases-*/presets/*/composer.json
-            integration/.work/*-releases-*/presets/*/composer.lock

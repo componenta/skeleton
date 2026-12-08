@@ -76,7 +76,7 @@
             "config-providers-file": "config/componenta-providers.php"
         },
         "branch-alias": {
-            "dev-main": "5.0.x-dev",
+            "dev-main": "6.0.x-dev",
             "dev-refactor/unified-application-build-2026-11-27": "6.0.x-dev"
         }
     },
