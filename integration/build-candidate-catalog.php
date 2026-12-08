@@ -7,7 +7,7 @@ require_once __DIR__ . '/presets.php';
 
 function findPublishedPackage(string $name, string $version, string $reference): ?array
 {
-    $request = curl_init('https://packagist.org/packages/' . $name . '.json');
+    $request = curl_init('https://repo.packagist.org/p2/' . $name . '.json');
     curl_setopt_array($request, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 10,
@@ -25,17 +25,28 @@ function findPublishedPackage(string $name, string $version, string $reference):
         throw new RuntimeException('Cannot read Packagist metadata for ' . $name . ' (HTTP ' . $status . '): ' . curl_error($request));
     }
 
-    $versions = json_decode($body, true, flags: JSON_THROW_ON_ERROR)['package']['versions'];
-    $package = $versions['v' . $version] ?? $versions[$version] ?? null;
-    if (($package['name'] ?? null) !== $name || ($package['source']['reference'] ?? null) !== $reference
-        || ($package['dist']['reference'] ?? null) !== $reference || ($package['dist']['type'] ?? null) !== 'zip'
-        || !str_starts_with($package['dist']['url'] ?? '', 'https://')) {
-        return null;
+    $metadata = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+    $minified = ($metadata['minified'] ?? null) === 'composer/2.0';
+    $package = [];
+    foreach ($metadata['packages'][$name] as $entry) {
+        $package = $minified
+            ? array_filter(array_replace($package, $entry), static fn (mixed $value): bool => $value !== '__unset')
+            : $entry;
+        if (ltrim($package['version'], 'v') !== $version) {
+            continue;
+        }
+        if ($package['name'] !== $name || ($package['source']['reference'] ?? null) !== $reference
+            || ($package['dist']['reference'] ?? null) !== $reference || ($package['dist']['type'] ?? null) !== 'zip'
+            || !str_starts_with($package['dist']['url'] ?? '', 'https://')) {
+            return null;
+        }
+
+        $package['version'] = $version;
+        unset($package['source']);
+        return $package;
     }
 
-    $package['version'] = $version;
-    unset($package['source']);
-    return $package;
+    return null;
 }
 
 $source = realpath($argv[1] ?? '');
