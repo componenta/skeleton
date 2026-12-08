@@ -58,7 +58,7 @@ Check all five generated projects against an exact published Skeleton version:
 php integration/release.php --version=X.Y.Z
 ```
 
-The GitHub Actions workflow accepts the same version as its manual `release_version` input. The release gate checks installation, platform requirements, provider generation, `app:build`, console bootstrap and the generated test suite for each preset. The workflow checks the exact Componenta versions and ZIP commit references from the integration inventory. An inventory entry can set `releaseRef` when the same runtime is already published and the audited source additionally contains test changes. Pass `--inventory=integration/sources.json` to enforce the same graph on the command line. The report records the selected versions and references from each Composer lock.
+The GitHub Actions workflow accepts the same version as its manual `release_version` input. The release gate checks installation, platform requirements, provider generation, `app:build`, console bootstrap and the generated test suite for each preset. The workflow exercises current and minimum compatible stable versions from Packagist and uploads the resulting Composer locks. An inventory entry can set `releaseRef` when the same runtime is already published and the audited source additionally contains test changes. Pass `--inventory=integration/sources.json` on the command line when the run must enforce the planned versions and ZIP references. The report records the selected versions and references from each Composer lock.
 
 To run the same checks against a local Composer ZIP repository before publishing:
 

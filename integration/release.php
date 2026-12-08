@@ -20,6 +20,11 @@ function stableVersion(string $version): bool
 /** @return array<string, array> */
 function verifyReleaseLock(array $lock, array $installed, ?array $catalog): array
 {
+    if ($catalog === null && (($lock['minimum-stability'] ?? 'stable') !== 'stable'
+        || ($lock['stability-flags'] ?? []) !== [] || ($lock['aliases'] ?? []) !== [])) {
+        throw new RuntimeException('Expected Composer to resolve the published graph at stable stability without aliases.');
+    }
+
     $installations = array_column($installed['packages'], null, 'name');
     $selected = [];
     foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {

@@ -155,7 +155,9 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Install and build every Skeleton preset from published releases
-        run: php integration/release.php --version="$SKELETON_RELEASE_VERSION" --inventory=integration/sources.json
+        run: |
+          php integration/release.php --version="$SKELETON_RELEASE_VERSION"
+          php integration/release.php --version="$SKELETON_RELEASE_VERSION" --prefer-lowest
         env:
           SKELETON_RELEASE_VERSION: ${{ inputs.release_version }}
       - name: Upload releases, dependency locks and test logs
@@ -168,5 +170,6 @@ jobs:
           path: |
             integration/.work/*-releases-*/report.json
             integration/.work/*-releases-*/logs/
+            integration/.work/*-releases-*/presets/*/composer.lock
             integration/.work/*-releases-*/presets/*/composer.json
             integration/.work/*-releases-*/presets/*/composer.lock
