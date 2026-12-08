@@ -22,7 +22,7 @@ on:
         required: false
         type: string
       candidate_zips:
-        description: Install and build all presets from ZIPs of the verified sources
+        description: Install and build all presets from matching published releases and verified candidate ZIPs
         required: false
         type: boolean
         default: false
@@ -101,11 +101,11 @@ jobs:
           AUTH_SESSION_TEST_PG_PORT: '5432'
           AUTH_SESSION_TEST_PG_USER: postgres
           AUTH_SESSION_TEST_PG_PASSWORD: postgres
-      - name: Install and build every preset from candidate ZIPs
+      - name: Install and build every preset from published and candidate ZIPs
         if: ${{ inputs.candidate_zips }}
         run: |
           source_workspace="$GITHUB_WORKSPACE/integration/.work/source"
-          version="$(php integration/build-candidate-catalog.php "$source_workspace")"
+          version="$(php integration/build-candidate-catalog.php "$source_workspace" --prefer-published)"
           php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --inventory=integration/sources.json
           php integration/release.php --version="$version" --catalog="$source_workspace/candidate-catalog/packages.json" --inventory=integration/sources.json --prefer-lowest
       - name: Upload source locks, dependency locks and test reports

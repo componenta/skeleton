@@ -5,6 +5,39 @@ declare(strict_types=1);
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/presets.php';
 
+function findPublishedPackage(string $name, string $version, string $reference): ?array
+{
+    $request = curl_init('https://packagist.org/packages/' . $name . '.json');
+    curl_setopt_array($request, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 25,
+    ]);
+    if (PHP_OS_FAMILY === 'Windows' && defined('CURLSSLOPT_NATIVE_CA')) {
+        curl_setopt($request, CURLOPT_SSL_OPTIONS, CURLSSLOPT_NATIVE_CA);
+    }
+    $body = curl_exec($request);
+    $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+    if ($status === 404) {
+        return null;
+    }
+    if ($body === false || $status !== 200) {
+        throw new RuntimeException('Cannot read Packagist metadata for ' . $name . ' (HTTP ' . $status . '): ' . curl_error($request));
+    }
+
+    $versions = json_decode($body, true, flags: JSON_THROW_ON_ERROR)['package']['versions'];
+    $package = $versions['v' . $version] ?? $versions[$version] ?? null;
+    if (($package['name'] ?? null) !== $name || ($package['source']['reference'] ?? null) !== $reference
+        || ($package['dist']['reference'] ?? null) !== $reference || ($package['dist']['type'] ?? null) !== 'zip'
+        || !str_starts_with($package['dist']['url'] ?? '', 'https://')) {
+        return null;
+    }
+
+    $package['version'] = $version;
+    unset($package['source']);
+    return $package;
+}
+
 $source = realpath($argv[1] ?? '');
 if ($source === false || !is_dir($source . '/checkouts')) {
     throw new InvalidArgumentException('Use the workspace from a successful remote source run.');
@@ -15,6 +48,16 @@ $report = readJson($source . '/report.json');
 if ($sourceLock['mode'] !== 'remote' || $report['status'] !== 'passed'
     || hash_file('sha256', $source . '/source-lock.json') !== $report['sourceLockSha256']) {
     throw new RuntimeException('Candidate archives require a verified source lock.');
+}
+
+$preferPublished = ($argv[2] ?? null) === '--prefer-published';
+$inventory = [];
+if ($preferPublished) {
+    $inventoryFile = __DIR__ . '/sources.json';
+    if (hash_file('sha256', $inventoryFile) !== ($report['inventorySha256'] ?? null)) {
+        throw new RuntimeException('Published package selection requires the verified source inventory.');
+    }
+    $inventory = readJson($inventoryFile)['sources'];
 }
 
 $catalog = $source . '/candidate-catalog';
@@ -48,6 +91,17 @@ foreach ($packages as $name => $package) {
         || $entry === null || $entry['dirty'] || $entry['projectedVersion'] !== $version
         || preg_match('/\A[a-f0-9]{40}\z/D', $entry['sha']) !== 1) {
         throw new RuntimeException('Expected a clean, pinned source for ' . $name . '.');
+    }
+    if ($preferPublished && $name !== $rootPackage) {
+        $releaseRef = $inventory[$name]['releaseRef'] ?? null;
+        $published = findPublishedPackage($name, $version, $releaseRef ?? $entry['sha']);
+        if ($published !== null) {
+            $repository[$name][$version] = $published;
+            continue;
+        }
+        if ($releaseRef !== null) {
+            throw new RuntimeException('Expected the published ZIP for ' . $name . ' ' . $version . ' at ' . $releaseRef . '.');
+        }
     }
     $short = substr($name, strlen('componenta/'));
     $checkout = $source . '/checkouts/' . $short;

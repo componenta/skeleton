@@ -10,8 +10,9 @@
     },
     "sources": {
         "componenta/app": {
-            "ref": "3478cee4f6e932adbc38426f933f0be393e5af4d",
+            "ref": "d8fd526b27bad0ab81332121f34731df02c3ce21",
             "version": "6.0.0",
+            "releaseRef": "d8fd526b27bad0ab81332121f34731df02c3ce21",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -32,8 +33,9 @@
             }
         },
         "componenta/app-http": {
-            "ref": "8a32e0ce0e1445298e94d281369782e05bc9bb05",
+            "ref": "e3e146b8fc414643c60392cca75e98cc11b1a22e",
             "version": "4.0.0",
+            "releaseRef": "e3e146b8fc414643c60392cca75e98cc11b1a22e",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -412,8 +414,9 @@
             }
         },
         "componenta/di": {
-            "ref": "ddb3be2e6d341ea128161595a9318108fa30330f",
+            "ref": "e179e5580760e0807bff3d530ff7ef5892e587e9",
             "version": "6.0.0",
+            "releaseRef": "ddb3be2e6d341ea128161595a9318108fa30330f",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -814,8 +817,9 @@
             }
         },
         "componenta/middleware-factory": {
-            "ref": "26ceaa1c615f491023842c6cb8ebc41c8f60988e",
+            "ref": "49c03d2c5b88f97591905bf8d34099dbdfa6aeac",
             "version": "3.0.0",
+            "releaseRef": "49c03d2c5b88f97591905bf8d34099dbdfa6aeac",
             "test": {
                 "runner": "pest",
                 "args": [
