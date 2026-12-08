@@ -45,8 +45,9 @@
             }
         },
         "componenta/app-roadrunner": {
-            "ref": "ef2e94cfffee016d17e6a6cb10a789c7258adb27",
+            "ref": "344a2c664152defdaef8a1cb54940909800b29ec",
             "version": "4.0.0",
+            "releaseRef": "344a2c664152defdaef8a1cb54940909800b29ec",
             "test": {
                 "runner": "pest",
                 "args": [
