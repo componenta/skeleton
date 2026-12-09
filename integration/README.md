@@ -9,7 +9,7 @@ php integration/run.php --sources=/absolute/path/to/componenta-checkouts
 
 PHP compatible with `^8.5.13`, Composer 2 and Git must be on `PATH`. SQLite, DOM, mbstring and the other declared package extensions must be installed. The runner does not ignore platform requirements.
 
-`sources.json` declares every Componenta library used by this gate, its source revision and its projected package version. Audited libraries use exact Git commits. A projected version lets Composer check the candidate graph before publication. Every run records the actual resolved commits in `source-lock.json` and the resolved dependency graph in `composer.lock`.
+`sources.json` declares every Componenta library used by this gate, its source revision and its projected package version. Source entries use commit SHAs or release tags; the resolved commits are recorded for reproducibility. A projected version lets Composer check the candidate graph before publication. Every run records the actual resolved commits in `source-lock.json` and the resolved dependency graph in `composer.lock`.
 
 For a revision newer than a published tag, the projected version identifies its next release according to the changes since that tag. It must not reuse the version of the earlier published code.
 
@@ -66,7 +66,7 @@ To run the same checks against a local Composer ZIP repository before publishing
 php integration/release.php --version=X.Y.Z --catalog=/absolute/path/to/packages.json
 ```
 
-Use a Composer repository `packages.json` that contains Skeleton and every required Componenta version with ZIP distribution metadata. The catalog must include a checksum for the Skeleton archive. The runner uses an isolated Composer home and restricts Componenta resolution to that catalog. Packagist supplies third-party packages. The generated project's manifest stays free of local repositories. The `candidate_zips` workflow input creates the catalog from the verified remote source run and tests them with both Composer dependency preferences. Use `--prefer-lowest` with the local command to select the lowest compatible third-party dependencies.
+Use a Composer repository `packages.json` that contains Skeleton and every required Componenta version with ZIP distribution metadata. The catalog must include a checksum for the Skeleton archive. The runner uses an isolated Composer home and restricts Componenta resolution to that catalog. Packagist supplies third-party packages. The generated project's manifest stays free of local repositories. The `candidate_zips` workflow input creates the catalog from the verified remote source run and tests them with both Composer dependency preferences. Use `--prefer-lowest` with the local command to exercise Composer's lowest-version preference for third-party dependencies within the catalog's compatible graph.
 
 The candidate ZIP workflow uses the published archive when its version and commit match the inventory. It builds archives for the remaining candidates from the verified source lock. Entries with an explicit `releaseRef` require the matching published archive.
 

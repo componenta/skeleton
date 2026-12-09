@@ -41,7 +41,7 @@ All presets include the application runtime, console, configuration, DI and vali
 - Console: use `php bin/console.php list` and register commands in `config/console.php` or with Symfony's `#[AsCommand]` attribute.
 - WebSocket: configure `config/websocket.php` and run `composer serve:websocket` if installed.
 
-The installer creates a local `.env` with development defaults. Configure credentials and storage before using authentication or ORM integrations.
+The installer creates a local `.env` with development defaults. Configure credentials and storage before using authentication or ORM integrations. Keep local secrets out of version control; the template does not ignore every supported local configuration filename.
 
 ## Deployment
 
@@ -53,7 +53,7 @@ Install production dependencies:
 composer install --no-dev --optimize-autoloader
 ```
 
-For optional preparation, set an immutable `APP_BUILD_ID` (for example `release-1`) in the deployed environment before running `php bin/console.php app:build`. Use the same ID and structural configuration at runtime. Rebuild after structural code or configuration changes and restart workers. Application preparation is optional, including in production. Integrations such as Cycle ORM still require their own schema configuration. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
+For optional preparation, set a nonempty, immutable `APP_BUILD_ID` (for example `release-1`) in the deployed environment before running `php bin/console.php app:build`. Use the same ID and structural configuration at runtime. Rebuild after structural code or configuration changes and restart workers. Production does not require preparation by default. Integrations such as Cycle ORM still require their own schema configuration. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
 
 See the [application guide](https://github.com/componenta/skeleton/blob/main/docs/application.md) for configuration, extension points, build behavior, deployment requirements and migration from earlier versions. See [preset compatibility](https://github.com/componenta/skeleton/blob/main/docs/preset-compatibility.md) for verified installation scope. These online guides include documentation corrections made after the 6.0.0 archive was published.
 
