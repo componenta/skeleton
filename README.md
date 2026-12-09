@@ -53,8 +53,8 @@ Install production dependencies:
 composer install --no-dev --optimize-autoloader
 ```
 
-For optional preparation, set an immutable `APP_BUILD_ID` (for example `release-1`) in the deployed environment before running `php bin/console.php app:build`. Use the same ID and structural configuration at runtime. Rebuild after structural code or configuration changes and restart workers. Source mode works without prepared artifacts, including in production. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
+For optional preparation, set an immutable `APP_BUILD_ID` (for example `release-1`) in the deployed environment before running `php bin/console.php app:build`. Use the same ID and structural configuration at runtime. Rebuild after structural code or configuration changes and restart workers. Application preparation is optional, including in production. Integrations such as Cycle ORM still require their own schema configuration. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
 
-See the [application guide](docs/application.md) for configuration, extension points, build behavior, deployment requirements and migration from earlier versions. See [preset compatibility](docs/preset-compatibility.md) for verified installation scope.
+See the [application guide](https://github.com/componenta/skeleton/blob/main/docs/application.md) for configuration, extension points, build behavior, deployment requirements and migration from earlier versions. See [preset compatibility](https://github.com/componenta/skeleton/blob/main/docs/preset-compatibility.md) for verified installation scope. These online guides include documentation corrections made after the 6.0.0 archive was published.
 
 [MIT](LICENSE)

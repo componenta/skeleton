@@ -13,9 +13,11 @@ The installer selects stable version constraints for the following integration f
 | Auth 4, Auth App 3, Auth HTTP 2, split Auth method/session packages, Cycle App 3, CQRS Transaction Cycle 3.1 | Full by default |
 | WebSocket App 3, WebSocket Server 2, Clock 2 | WebSocket by default; optional on other presets |
 
-The generated project's manifest and Composer lock are authoritative for exact package versions, adapters and extensions.
+The generated project's manifest and Composer lock are authoritative for exact package versions, adapters and extensions. An explicit required-artifact policy for `validation.rules` needs Validation App 4.0.1 or later compatible release; 4.0.0 is allowed by Skeleton's installer but does not enforce every required-map validation case. See the [Validation App 4.0.1 contract](https://github.com/componenta/validation-app/blob/v4.0.1/README.md).
 
 ## Published-release verification
+
+The [6.0.0 release workflow](https://github.com/componenta/skeleton/actions/runs/48119874104) also passed the dependency-resolution checks for nine runtime graphs: CLI, API with Nyholm, Full, Full with WebSocket, WebSocket, and Web with each of the four PSR-7 adapters. Those checks resolve dependencies without installing the nine generated applications. They are separate from the five-preset smoke-test gate below.
 
 The [December 9, 2026 release integration run](https://github.com/componenta/skeleton/actions/runs/48362043347) on the main-branch harness tested Skeleton **6.0.0** from published Composer ZIP distributions twice: with normal dependency selection and with `--prefer-lowest --prefer-stable` (the release runner's `--prefer-lowest` option). All five default presets passed in both runs.
 

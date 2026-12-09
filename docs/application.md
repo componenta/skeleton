@@ -1,6 +1,6 @@
 # Using Componenta Skeleton 6
 
-This guide documents the published Skeleton 6.0.0 application template; the generated project's Composer lock selects compatible dependency releases. [Quick start](../README.md) · [Preset compatibility](preset-compatibility.md)
+This guide documents the published Skeleton 6.0.0 application template; the generated project's Composer lock selects compatible dependency releases. The online guide includes corrections made after the release; the original 6.0.0 archive retains its original documentation. [Quick start](../README.md) · [Preset compatibility](preset-compatibility.md)
 
 ## Installation and application scopes
 
@@ -48,7 +48,7 @@ Only the files relevant to selected integrations are generated. The default PHP 
 
 Configuration is composed in every environment. The default definition loads package providers, discovered attribute providers, console configuration and the configured global/local PHP or JSON files. The container shares the resulting runtime Config with DI factories, including through `Componenta\Config\ContainerValue::$config`. Environment values are loaded into the Config snapshot; loading dotenv files does not mutate PHP process globals. For application settings read the configuration/environment through the documented Config API rather than assuming dotenv values are available through `getenv()`.
 
-Configuration providers run in order, and later contributions replace scalar values, recursively merge maps and append lists. An empty list does not clear an existing list. In a PHP configuration file, use `Componenta\Config\ConfigOverride::replace($value)` to replace an existing value or `ConfigOverride::remove()` to remove a key. Dependency definitions have separate merge rules; consult the [Config reference](https://github.com/componenta/config/blob/v4.0.0/README.md). For example, to replace the WebSocket origin list rather than extend it, add the following to a configuration file loaded after any conflicting settings:
+Configuration providers run in order. Later scalar values replace earlier values; maps merge recursively, lists append, and a change between nonempty list and map shapes replaces the earlier value. An empty array does not clear an existing array. In a PHP configuration file, use `Componenta\Config\ConfigOverride::replace($value)` to replace an existing value or `ConfigOverride::remove()` to remove a key. Dependency definitions have separate merge rules; consult the [Config reference](https://github.com/componenta/config/blob/v4.0.0/README.md#provider-composition). For example, to replace the WebSocket origin list rather than extend it, add the following to a configuration file loaded after any conflicting settings:
 
 ```php
 <?php
@@ -96,7 +96,7 @@ The packages supply the reusable runtime APIs:
 - [App Console](https://github.com/componenta/app-console/blob/v6.0.0/README.md) — command registration, console boot target and maintenance commands.
 - [Config](https://github.com/componenta/config/blob/v4.0.0/README.md) and [DI](https://github.com/componenta/di/blob/v6.0.0/README.md) — configuration, dependency definitions and container contracts.
 - [Router App](https://github.com/componenta/router-app/blob/v6.0.0/README.md) and [Interceptor](https://github.com/componenta/interceptor/blob/v4.0.0/README.md) — routes and runtime interception.
-- [CQRS App](https://github.com/componenta/cqrs-app/blob/v6.0.0/README.md), [Policy](https://github.com/componenta/policy/blob/v4.0.0/README.md) and [Validation App](https://github.com/componenta/validation-app/blob/v4.0.0/README.md) — handlers, authorization and validation.
+- [CQRS App](https://github.com/componenta/cqrs-app/blob/v6.0.0/README.md), [Policy](https://github.com/componenta/policy/blob/v4.0.0/README.md) and [Validation App](https://github.com/componenta/validation-app/blob/v4.0.1/README.md) — handlers, authorization and validation.
 - [Auth App](https://github.com/componenta/auth-app/blob/v3.0.0/README.md), [Cycle App](https://github.com/componenta/cycle-app/blob/v3.0.0/README.md) and [WebSocket App](https://github.com/componenta/websocket-app/blob/v3.0.0/README.md) — optional application integrations.
 
 ## Deployment and application preparation
@@ -139,12 +139,15 @@ Depending on installed integrations, the build prepares the following data:
 | `router.routes` | Portable compiled route schema |
 | `cqrs.maps` | Handler/listener descriptors and priorities |
 | `validation.rules` | Supported literal validation descriptions |
+| `cycle.schema` | Optional ORM schema, when explicitly enabled and not supplied by application configuration |
 
-Providers, attributes, services and unsupported optional cases continue to use their runtime behavior. App can select prepared discovery independently of `APP_ENV`. Individual integration readers have their own selection rules: Router App normally uses prepared routes only when `APP_ENV=production` and `Componenta\Http\Router\ConfigKey::COMPILED_PIPELINE` is enabled (default true). Requiring `router.routes` selects prepared routing regardless of `APP_ENV` and rejects disabled compilation. Explicit route contexts still use source routing. Cycle schema preparation is an explicit opt-in via Cycle App; it can read database metadata but is not a migration or schema synchronization. Interceptor 4 uses its own runtime attribute cache.
+Providers, attributes, services and unsupported optional cases continue to use their runtime behavior. App can select prepared discovery independently of `APP_ENV`. Individual integration readers have their own selection rules: Router App normally uses prepared routes only when `APP_ENV=production` and `Componenta\Http\Router\ConfigKey::COMPILED_PIPELINE` is enabled (default true). Requiring `router.routes` selects prepared routing regardless of `APP_ENV` and rejects disabled compilation. Explicit route contexts still use source routing. Validation App uses native declarations in development, even when a valid required validation map has been checked; outside development it can use prepared rules and native fallback for DTOs missing from the map. Interceptor 4 uses its own runtime attribute cache.
+
+Cycle schema preparation is disabled by default. To enable it, set `Componenta\Cycle\App\ConfigKey::PREPARE_SCHEMA` to `true` in application configuration. Explicit ORM schema configuration takes precedence over prepared data. If neither an explicit schema nor a usable enabled optional artifact is available, Cycle uses an empty schema, not automatic runtime compilation. Provide a usable schema via the Cycle commands or the enabled build participant before using ORM. Preparation can read database metadata but does not execute migrations or synchronize tables. See the [Cycle App schema instructions](https://github.com/componenta/cycle-app/blob/v3.0.0/README.md#optional-application-build).
 
 ### Publication, recovery and worker lifecycle
 
-The build publishes one generation under `var/cache/build/generations/` and changes `current.json` only after all builders succeed. A compilation failure returns a nonzero exit status and leaves the previous publication selected. Unsupported optional optimizations can explicitly report a skip and use source behavior. The protocol does not undo arbitrary external side effects.
+The build publishes one generation under `var/cache/build/generations/` and changes `current.json` only after all builders succeed. A compilation failure returns a nonzero exit status and leaves the previous publication selected. Unsupported optional optimizations can explicitly report a skip; runtime behavior on a missing optional artifact is defined by the owning integration. The protocol does not undo arbitrary external side effects.
 
 When a publication is selected, each bootstrap pins one generation. Restart workers after deploying code and preparing artifacts. Rebuild and cleanup do not change the pinned generation of an existing worker.
 
@@ -152,9 +155,11 @@ When a publication is selected, each bootstrap pins one generation. Restart work
 php bin/console.php app:clean
 ```
 
-This command removes the publication pointer, not retained generation directories; it does not load configuration providers. New processes use source mode unless they explicitly require artifacts. Remove old and failed generation directories only offline, after all processes referencing them stop. Do not delete the active publication or its generation while serving traffic.
+This command removes the publication pointer, not retained generation directories; it does not load configuration providers. New processes run without a prepared publication unless they explicitly require artifacts; integrations retain their own absent-artifact behavior. Remove old and failed generation directories only offline, after all processes referencing them stop. Do not delete the active publication or its generation while serving traffic.
 
-Set `APP_DISCOVERY_SOURCE=1` before bootstrap to bypass prepared metadata when diagnosing optional preparation. Missing or incompatible optional data falls back to source. To enforce a deployment policy, pass an explicit `requiredArtifacts` list to both `Componenta\App\Build\ApplicationBuildRunner::build()` and `Componenta\App\Config\ConfigFactory::create()` in the application's customized build and runtime paths. For example, an HTTP application may require `app.discovery`, `app.config-providers`, `app.boot`, `console.commands` and `router.routes`. Required artifacts reject missing or incompatible publications instead of silently falling back; the runtime source override is incompatible with a nonempty required list. The generated default CLI does not impose this policy. See [App's build API](https://github.com/componenta/app/blob/v6.0.0/README.md) for exact usage.
+Set `APP_DISCOVERY_SOURCE=1` before bootstrap to bypass prepared metadata when diagnosing optional preparation. Missing or incompatible optional data uses the integration's documented fallback (for example source routes, native validation rules, or explicit/empty Cycle schema). To enforce a deployment policy, pass an explicit `requiredArtifacts` list to both `Componenta\App\Build\ApplicationBuildRunner::build()` and `Componenta\App\Config\ConfigFactory::create()` in the application's customized build and runtime paths. For example, an HTTP application may require `app.discovery`, `app.config-providers`, `app.boot`, `console.commands` and `router.routes`. The store rejects missing or incompatible required publications. Each integration must also validate the domain payload when used. The runtime source override is incompatible with a nonempty required list. The generated default CLI does not impose this policy.
+
+If requiring `validation.rules`, use Validation App 4.0.1 or later compatible release: 4.0.0 can bypass the required-map check in development or fall back on a malformed map. Version 4.0.1 validates required payloads even in development. If requiring `cycle.schema`, enable schema preparation and do not supply a separate explicit schema; otherwise that artifact is not the selected schema source. See [App's build API](https://github.com/componenta/app/blob/v6.0.0/README.md) for exact usage.
 
 ### Extending the build
 
@@ -164,7 +169,7 @@ Register builder service IDs in `Componenta\App\ConfigKey::BUILDERS`. Each custo
 public function build(\Componenta\App\Build\BuildContext $build): void;
 ```
 
-This is the method signature of `Componenta\App\Build\ApplicationBuilderInterface`, not a standalone executable declaration. Use `$build->write('vendor.artifact', $payload, schemaVersion: 1)` to publish a portable payload, or `$build->skip('vendor.artifact', $reason)` for a deliberately unsupported optimization. Unexpected exceptions must propagate. Inject source dependencies through the constructor; do not write active artifact files, read outputs of other participants in the same run, or perform database migrations through the build protocol.
+This is the method signature of `Componenta\App\Build\ApplicationBuilderInterface`, not a standalone executable declaration. Use `$build->write('vendor.artifact', $payload, schemaVersion: 1)` to stage a portable array payload, or `$build->skip('vendor.artifact', $reason)` for a deliberately unsupported optimization. Each artifact ID can be written or skipped once; the schema version must be positive and the skip reason nonempty. The context is valid only for the current build. Unexpected exceptions must propagate. Inject source dependencies through the constructor; do not write active artifact files, read outputs of other participants in the same run, or perform database migrations through the build protocol.
 
 At runtime, call `$container->has(\Componenta\App\ConfigKey::PREPARED_BUILD)` on the application container before resolving that same service ID as `Componenta\App\Build\PreparedBuild`; autowiring availability is not a valid test. Readers validate payload schemas and respect the explicit required-artifact policy. Refer to [App](https://github.com/componenta/app/blob/v6.0.0/README.md) for the complete extension contract.
 
