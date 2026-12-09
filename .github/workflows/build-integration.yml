@@ -30,8 +30,6 @@ on:
         description: Stable Skeleton version to verify from Packagist
         required: false
         type: string
-  push:
-    branches: [refactor/unified-reflection, audit/unified-reflection-latest-2026-11-29]
   pull_request:
 
 permissions:
