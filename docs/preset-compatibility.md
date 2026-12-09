@@ -17,9 +17,9 @@ The generated project's manifest and Composer lock are authoritative for exact p
 
 ## Published-release verification
 
-The [December 9, 2026 release integration run](https://github.com/componenta/skeleton/actions/runs/48362043347) on the main-branch harness tested Skeleton **6.0.0** from published Composer ZIP distributions twice: with normal dependency selection and with `--prefer-lowest`. All five default presets passed in both runs.
+The [December 9, 2026 release integration run](https://github.com/componenta/skeleton/actions/runs/48362043347) on the main-branch harness tested Skeleton **6.0.0** from published Composer ZIP distributions twice: with normal dependency selection and with `--prefer-lowest --prefer-stable` (the release runner's `--prefer-lowest` option). All five default presets passed in both runs.
 
-| Preset | Componenta packages (normal / lowest compatible) |
+| Preset | Componenta packages (normal / prefer-lowest) |
 | --- | ---: |
 | Web | 54 / 53 |
 | Full | 75 / 74 |
@@ -29,7 +29,7 @@ The [December 9, 2026 release integration run](https://github.com/componenta/ske
 
 The release gate installs the generated projects, checks platform requirements, generates the Composer provider list, publishes a build generation, boots the console and executes the generated application smoke test. The normal Web run uses Composer's noninteractive `create-project`; the other profiles select their preset with remaining defaults.
 
-This is evidence of package resolution, project generation and the tested bootstrap/build path. It does not cover every interactive option combination, HTTP request, WebSocket connection, authentication workflow, database migration or production configuration. The Full preset supplies the Auth method/session integrations and Cycle ORM, but requires application-specific configuration for credentials and storage.
+The prefer-lowest run checks a compatible graph selected with Composer's lowest-version preference, not every possible version combination. This is evidence of package resolution, project generation and the tested bootstrap/build path. It does not cover every interactive option combination, HTTP request, WebSocket connection, authentication workflow, database migration or production configuration. The Full preset supplies the Auth method/session integrations and Cycle ORM, but requires application-specific configuration for credentials and storage.
 
 To reproduce the published-release gate from a Skeleton repository checkout:
 

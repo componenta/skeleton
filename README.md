@@ -6,7 +6,7 @@ Create a Componenta application with a configured dependency container, console,
 
 ## Quick start
 
-Skeleton 6 requires PHP `^8.5.13`, Composer 2 with plugin API 2.6 or later (within 2.x), and the ctype, json and mbstring extensions. Selected integrations may require additional extensions.
+Skeleton 6 requires PHP `^8.5.13` and Composer 2 with `composer-plugin-api ^2.6`. Enable the ctype, json, mbstring and tokenizer extensions and those required by Composer for the selected dependency graph. Keep Composer scripts and the explicitly authorized package plugins enabled.
 
 ```sh
 composer create-project componenta/skeleton my-app 6.0.0
@@ -14,7 +14,7 @@ cd my-app
 php bin/console.php list
 ```
 
-Keep Composer scripts and the explicitly authorized package plugins enabled. Choose a preset during installation. The default Web preset also starts locally with:
+Choose a preset during installation. The default Web preset also starts locally with:
 
 ```sh
 composer serve
@@ -45,7 +45,7 @@ The installer creates a local `.env` with development defaults. Configure creden
 
 ## Deployment
 
-Set `APP_ENV=production` and `APP_DEBUG=false` in the deployed environment. HTTP deployments must expose only `public/` as the document root. Preserve the application's resolved `composer.lock` for reproducible installations.
+Set `APP_ENV=production` and `APP_DEBUG=false` in the deployed environment. Disable PHP error display in production. HTTP deployments must expose only `public/` as the document root and dispatch application routes to `public/index.php`. Preserve the application's resolved `composer.lock` for reproducible installations.
 
 Install production dependencies:
 

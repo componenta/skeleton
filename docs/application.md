@@ -1,12 +1,12 @@
 # Using Componenta Skeleton 6
 
-This guide applies to the Skeleton 6 application template. [Quick start](../README.md) · [Preset compatibility](preset-compatibility.md)
+This guide documents the published Skeleton 6.0.0 application template; the generated project's Composer lock selects compatible dependency releases. [Quick start](../README.md) · [Preset compatibility](preset-compatibility.md)
 
 ## Installation and application scopes
 
 Use Composer's `create-project` in a new project directory. Keep Composer scripts and the explicitly authorized plugins enabled: the installation script chooses dependencies, generates preset-specific files and test configuration, creates missing local configuration and `.env`, and removes its installer files and hooks. Do not copy the repository as a ready-to-run generated project.
 
-The Web and API presets offer four PSR-7 adapters (Nyholm by default, Diactoros, Guzzle and Slim), a choice of Plates or no renderer, CQRS and policy integration, HTTP authentication, Cycle ORM and additional WebSocket integration. CLI and WebSocket are non-HTTP presets; their optional CQRS, policy and Cycle integrations are independent of HTTP. Policy integration requires CQRS. HTTP authentication forces CQRS and policy integration and defaults Cycle integration to enabled. CQRS with Cycle also installs transaction middleware. Full enables HTTP, Plates, CQRS, policy, authentication, Cycle and Pest; it can also include WebSocket. The installer uses Pest by default and offers PHPUnit for presets other than Full. Noninteractive installation uses all Web defaults.
+The Web and API presets offer four PSR-7 adapters (Nyholm by default, Diactoros, Guzzle and Slim), a choice of Plates or no renderer, CQRS and policy integration, HTTP authentication, Cycle ORM and additional WebSocket integration. CLI and WebSocket are non-HTTP presets; their optional CQRS, policy and Cycle integrations are independent of HTTP. Policy integration requires CQRS. HTTP authentication forces CQRS and policy integration and defaults Cycle integration to enabled. CQRS with Cycle also installs transaction middleware. Full enables HTTP, Plates, CQRS, policy, authentication, Cycle and Pest; it can also include WebSocket. The installer uses Pest 4 by default and offers PHPUnit 12 for presets other than Full. Noninteractive installation uses all Web defaults.
 
 The generated `composer.json` contains the selected packages and stable version constraints. Componenta Composer Plugin 2 requires `composer-plugin-api: ^2.6`. Use an up-to-date Composer 2 release compatible with the selected dependency graph. See [preset compatibility](preset-compatibility.md) for the published graph and limitations. Install any additional PHP extensions required by those packages; `composer check-platform-reqs` checks the actual environment.
 
@@ -25,7 +25,7 @@ Run commands from the generated project root.
 | `composer test` | With dev dependencies: execute the generated project's chosen test runner. |
 | `composer analyse` | With dev dependencies: run PHPStan on the generated project. |
 
-The HTTP welcome route is `GET /`. With templates it renders `templates/welcome.phtml`; without templates it returns a welcome response containing `status: ok` and a message. The WebSocket stub registers `App\WebSocket\WelcomeApplication`, sends a greeting on connection and echoes text messages. By default the server listens at `ws://127.0.0.1:8080/ws`. Configure the bind address, port, path, allowed origins and application authorization before exposing it publicly; the default origin policy permits all origins. See the [WebSocket Server configuration reference](https://github.com/componenta/websocket-server/blob/v2.0.0/README.md).
+The HTTP welcome route is `GET /`. With templates it renders `templates/welcome.phtml`; without templates it returns a welcome response containing `status: ok` and a message. The WebSocket stub registers `App\WebSocket\WelcomeApplication`, sends a greeting on connection and echoes text messages. By default the server listens at `ws://127.0.0.1:8080/ws`. Configure the bind address, port, path, allowed origins and application authorization before exposing it publicly. The default origin list is `['*']`; requests without an Origin header are also accepted by the origin check. Origin filtering is not authentication. See the [WebSocket Server configuration reference](https://github.com/componenta/websocket-server/blob/v2.0.0/README.md).
 
 ### Configuration and extension points
 
@@ -44,9 +44,24 @@ The template maps the `App` namespace to `src/` via PSR-4. The installed Compone
 | `config/websocket.php` | WebSocket application selection via the supplied `WebSocketBootTargetInterface` object. |
 | `templates/` | HTTP error template and optional welcome template. |
 
-Only the files relevant to selected integrations are generated. The template ignores `.env` and `config/autoload/*.local.php`, but not every supported local filename. If you use `.env.local`, `local.php`, or local JSON files for secrets, exclude them explicitly from version control and public artifacts. Do not rely on the filename alone to protect secrets. Configure authentication credentials, session storage and database connections explicitly for your application.
+Only the files relevant to selected integrations are generated. The default PHP timezone is UTC; set `APP_TIMEZONE` to a valid PHP timezone identifier when the application needs another timezone. Invalid values fail ordinary bootstrap. The template ignores `.env` and `config/autoload/*.local.php`, but not every supported local filename. If you use `.env.local`, `local.php`, or local JSON files for secrets, exclude them explicitly from version control and public artifacts. Do not rely on the filename alone to protect secrets. Configure authentication credentials, session storage and database connections explicitly for your application.
 
 Configuration is composed in every environment. The default definition loads package providers, discovered attribute providers, console configuration and the configured global/local PHP or JSON files. The container shares the resulting runtime Config with DI factories, including through `Componenta\Config\ContainerValue::$config`. Environment values are loaded into the Config snapshot; loading dotenv files does not mutate PHP process globals. For application settings read the configuration/environment through the documented Config API rather than assuming dotenv values are available through `getenv()`.
+
+Configuration providers run in order, and later contributions replace scalar values, recursively merge maps and append lists. An empty list does not clear an existing list. In a PHP configuration file, use `Componenta\Config\ConfigOverride::replace($value)` to replace an existing value or `ConfigOverride::remove()` to remove a key. Dependency definitions have separate merge rules; consult the [Config reference](https://github.com/componenta/config/blob/v4.0.0/README.md). For example, to replace the WebSocket origin list rather than extend it, add the following to a configuration file loaded after any conflicting settings:
+
+```php
+<?php
+
+use Componenta\Config\ConfigOverride;
+use Componenta\WebSocket\Config\ConfigKey;
+
+return [
+    ConfigKey::ALLOWED_ORIGINS => ConfigOverride::replace(['https://example.com']),
+];
+```
+
+This applies only to a project with WebSocket installed. Replace the example origin with the intended browser client's origin; enforce authorization independently.
 
 For example, the generated HTTP application exposes a route using the public Router attribute. Add a class such as `src/Health.php` in an HTTP project:
 
@@ -73,7 +88,7 @@ In source mode, start `composer serve` in the project root and open <http://loca
 
 Console commands may be listed in `config/console.php` under `Componenta\App\Console\ConfigKey::COMMANDS` or discovered under `src/` using Symfony's `#[AsCommand]` attribute. Register only command services compatible with the console integration.
 
-The generated entry points load Composer and call `Componenta\App\run()` for their execution scope. The CLI entry point handles `app:build` and `app:clean` before ordinary application bootstrap. Keep that ordering if customizing the entry point.
+The generated entry points load Composer and call `Componenta\App\run()` for their execution scope. On an uncaught startup error they log the exception to `log/error.log`. The HTTP entry point renders the fallback error template and sets status 500 if headers have not been sent; CLI and WebSocket entry points write a generic message to stderr and exit with code 1. The CLI entry point handles `app:build` and `app:clean` before ordinary application bootstrap. Keep that ordering if customizing the entry point.
 
 The packages supply the reusable runtime APIs:
 
@@ -86,12 +101,13 @@ The packages supply the reusable runtime APIs:
 
 ## Deployment and application preparation
 
-Use a production HTTP server with `public/` as the document root; keep configuration, credentials, logs, storage and build artifacts outside it. Set `APP_ENV=production` and `APP_DEBUG=false` in the deployed configuration. Ensure the application can write its required runtime and log directories. PHP build artifacts are trusted executable files: restrict write access to the build directory to trusted deployment identities. Prepared artifact readers reject symlink files and group/other-writable files on POSIX. The template ignores `composer.lock`; for an application, adjust that rule and commit or otherwise preserve the resolved lock for reproducible deployments.
+Use a production HTTP server with `public/` as the document root, serving public static files directly and dispatching application routes to `public/index.php`. Keep configuration, credentials, logs, storage and build artifacts outside the document root. Set `APP_ENV=production` and `APP_DEBUG=false` in the deployed configuration. `APP_DEBUG` selects the error-handler integration's debug rendering and logging; it does not replace PHP's own `display_errors` setting, which should be off in production. Ensure the application can write its required runtime and log directories. PHP build artifacts are trusted executable files: restrict write access to the build directory to trusted deployment identities. Prepared artifact readers reject symlink files and group/other-writable files on POSIX. The template ignores `composer.lock`; for an application, adjust that rule and commit or otherwise preserve the resolved lock for reproducible deployments.
 
 Preparation is optional. Production does not automatically require, create or refresh artifacts. In the final immutable release directory, install production dependencies from the preserved lock:
 
 ```sh
 composer install --no-dev --optimize-autoloader
+composer check-platform-reqs --no-dev
 ```
 
 For preparation, configure the same production environment for the build and runtime. For example, put the following settings in the deployment's `.env` file, or supply equivalent process environment values:
@@ -162,4 +178,4 @@ Skeleton is a project template, not an ordinary runtime dependency. For an exist
 - Migrate custom builders to `build(BuildContext $build): void`. Remove per-builder cleaners and independent artifact paths. Old flat maps and earlier incompatible publication formats must be rebuilt; optional readers fall back to source.
 - Interceptor 4 needs no separate Interceptor App builder integration. Update consumers to the selected runtime packages.
 
-Review the migration instructions of each installed package and exercise the application's own behavior before deploying. Passing the template smoke tests does not establish application-specific correctness.
+Review the migration instructions of each installed package and exercise the application's own behavior before deploying. The generated `composer test` smoke test checks the container, runtime Config service and `app:build` help. It does not send an HTTP request, connect to a WebSocket, or verify your application's authorization and persistence behavior. Passing the template smoke tests does not establish application-specific correctness.
