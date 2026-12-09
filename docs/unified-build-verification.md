@@ -1,4 +1,6 @@
-# Unified application build verification
+# Unified application build verification — historical source audit
+
+This page records an earlier source-graph audit of the unified application build. Its test totals, dependency counts and migration status describe that run, not the current release graph. See [published-release verification](preset-compatibility.md#published-release-verification) for the newer Skeleton 6.0.0 five-preset release gate.
 
 The implementation was exercised on PHP 8.5.13 with Composer 2.11.2, using an isolated copy of the explicitly selected source graph. The central gate installs 195 dependencies from 52 Componenta source entries and the declared third-party requirements. Projected versions identify the intended release combinations; they are not published-release claims.
 
@@ -10,7 +12,7 @@ The implementation was exercised on PHP 8.5.13 with Composer 2.11.2, using an is
 - The real Skeleton installer generates Web, API and CLI projects. Their complete runtime/dev constraints resolve to 122, 119 and 102 packages respectively.
 - App's 38 benchmark cases pass a functional smoke run. Synthetic cold-bootstrap timings are not an application throughput or latency guarantee.
 
-The full command, immutable dependency sources, projected versions and test selection are maintained in [the integration harness](../integration/README.md). Each execution writes an actual source lock, dependency locks, individual logs, JUnit output and a combined JSON report. The GitHub workflow uploads them as a review artifact. This document records local verification; the status of a remote Actions run must be checked separately.
+The current commands, dependency inventory and test selection are maintained in [the integration harness](../integration/README.md); the historical totals above must not be attributed to later revisions. Each execution writes an actual source lock, dependency locks, individual logs, JUnit output and a combined JSON report. The GitHub workflow uploads them as a review artifact. This document records local verification; the status of a remote Actions run must be checked separately.
 
 ## Behavioral regression coverage
 
@@ -50,9 +52,9 @@ The integration harness itself is tested with real Composer projects and Git che
 
 Source aliases are resolved before creating a workspace, preventing writes inside a physical input checkout reached through a symbolic link. Copying an aliased checkout preserves valid internal relative links. Regression coverage includes a linked Git worktree and verifies identical source identities and content digests through direct and aliased paths.
 
-## Scope and remaining migrations
+## Scope and limitations
 
-[Preset compatibility](preset-compatibility.md) records the unresolved Full/Auth and WebSocket migrations. Passing Web/API/CLI and the optional Cycle participant does not establish those unrelated transport/authentication integrations.
+This historical source run did not establish the Full/Auth or WebSocket generated-project paths. The subsequent [published-release gate](preset-compatibility.md) confirms all five default presets install, build and pass their smoke tests with Skeleton 6.0.0. It is not evidence that every authentication or WebSocket runtime workflow is covered.
 
 Discovery artifacts preserve the original filename keys. The normal autoload, configuration-provider and boot paths continue to work after relocating a release, but custom consumers of discovery filename keys can observe the original paths. Full path rebasing, including discovery directories outside the project, is not part of this protocol.
 

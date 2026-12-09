@@ -1,86 +1,61 @@
 # Componenta Skeleton
 
-Starter project for PHP 8.5.13+ with HTTP, CLI and WebSocket presets.
+[Русский](README.ru.md)
 
-## Install
+Create a Componenta application with a configured dependency container, console, validation and optional HTTP, CQRS, authentication, database and WebSocket integrations.
 
-```bash
-composer create-project componenta/skeleton my-app
+## Quick start
+
+Skeleton 6 requires PHP `^8.5.13`, Composer 2 and the ctype, json and mbstring extensions. Selected integrations may require additional extensions.
+
+```sh
+composer create-project componenta/skeleton my-app 6.0.0
 cd my-app
 php bin/console.php list
 ```
 
-The installer selects dependencies, creates entry points and a local `.env`, then removes its installation files. Without interactive input it selects Web with Nyholm PSR-7, Plates, Pest, CQRS and policies.
+Choose a preset during installation. The default Web preset also starts locally with:
 
-| Preset | Features |
-|---|---|
-| Web | HTTP, routing and optional templates |
-| API | HTTP and routing, without templates by default |
-| Full | HTTP, templates, CQRS, policies, authentication and Cycle ORM |
-| CLI | Console commands |
-| WebSocket | WebSocket application |
+```sh
+composer serve
+```
 
-HTTP presets support Nyholm, Diactoros, Guzzle and Slim. Interactive setup also selects Pest or PHPUnit and optional integrations. Full uses Nyholm, Plates and Pest. WebSocket can be added to another preset.
+Open <http://localhost:8000/> to see the welcome page. For the API preset without templates, the same endpoint returns a JSON welcome response. The development server is not a production server.
 
-The integration runner covers all five presets. [Preset compatibility](docs/preset-compatibility.md)
+## Presets
 
-## Configuration and lifecycle
+| Preset | Default integrations |
+| --- | --- |
+| Web | HTTP, routing, Plates templates, CQRS, authorization |
+| API | HTTP, routing, CQRS, authorization |
+| Full | Web, authentication, sessions, Cycle ORM and CQRS transactions |
+| CLI | Console |
+| WebSocket | Console and WebSocket application |
 
-Entry points load Composer. The CLI first dispatches build operations through `BuildConsole`; ordinary commands and other scopes call `Componenta\App\run()` with a scope and `PathResolver`. The application loads `config/container.php`.
+All presets include the application runtime, console, configuration, DI and validation. Noninteractive installation selects Web with Nyholm PSR-7 and Pest. Interactive installation offers Nyholm, Diactoros, Guzzle or Slim for HTTP, Plates or no template renderer, Pest or PHPUnit, and additional integrations where applicable. Full uses Nyholm, Plates and Pest. Authentication enables CQRS and policy integration; WebSocket can be added to another preset.
 
-`config/config.php` returns a `ConfigDefinition` with providers, configuration files and optional discovery directories. `Componenta\App\Config\ConfigFactory` produces a composition containing runtime Config and separate dependency definitions. `Componenta\DI\ContainerFactory` receives these objects and creates the container. Factories receive `ContainerValue` and access the same Config through `$container->config`.
+## Configure and run
 
-Composer generates `config/componenta-providers.php` from package metadata. Project providers can use `#[AsConfig]` under `src/`; project configuration files live under `config/autoload/`.
+- Put application classes under `src/` (namespace `App`), configuration under `config/autoload/`, and project providers marked with `#[AsConfig]` under `src/`.
+- HTTP: use `public/index.php` as the entry point, `config/routes.php` for routes and `config/pipeline.php` for middleware.
+- Console: use `php bin/console.php list` and register commands in `config/console.php` or with Symfony's `#[AsCommand]` attribute.
+- WebSocket: configure `config/websocket.php` and run `composer serve:websocket` if installed.
 
-Configuration is composed in every environment. The configured class source is shared through DI. Bootloaders prepare the selected execution scope.
+The installer creates a local `.env` with development defaults. Configure credentials and storage before using authentication or ORM integrations.
 
-## Build and deployment
+## Deployment
 
-Preparation is optional. Source mode remains a complete runtime mode, including in production. `APP_ENV` selects application configuration; it neither creates artifacts nor proves that a build exists.
+Set `APP_ENV=production` and disable `APP_DEBUG` for production. HTTP deployments must expose only `public/` as the document root.
 
-~~~bash
+Optional application preparation:
+
+```sh
 composer install --no-dev --optimize-autoloader
-APP_BUILD_ID="release-2026-11-27" php bin/console.php app:build
-~~~
+APP_BUILD_ID=release-1 php bin/console.php app:build
+```
 
-Use the same `APP_BUILD_ID` in the deployed runtime. It identifies the immutable code release and structural configuration profile; use different IDs when those inputs differ. Without an ID, the deployment must keep code and build artifacts together and rebuild after every structural change. Runtime does not recursively hash source files or rebuild missing artifacts.
+Use the same immutable `APP_BUILD_ID` in the deployed runtime. Rebuild after structural code or configuration changes and restart workers. Source mode works without prepared artifacts, including in production. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
 
-The CLI entry point calls `BuildConsole` immediately after autoloading, before ordinary container creation and runtime bootloaders. Use the full deployment command names `app:build` and `app:clean`. Build composes current source configuration in a fresh container, so a newly added `#[AsConfig]` provider or a removed declaration is handled on the first rebuild. No preliminary clean is needed. Provider code still executes to define the build; the complete Config object and live services are not snapshotted. Domain artifacts may include structural configuration such as handler registrations; this is part of the release/profile identity.
+See the [application guide](docs/application.md) for configuration, extension points, build behavior, deployment requirements and migration from earlier versions. See [preset compatibility](docs/preset-compatibility.md) for verified installation scope.
 
-Each builder writes through `ApplicationBuilderInterface::build(BuildContext $build): void`. App places all outputs in a new `var/cache/build/generations/<generation>/` directory, writes its manifest, and replaces `current.json` only after every builder succeeds. A failure leaves the previous generation published. Unsupported optional optimizations are explicitly recorded and use source at runtime; actual compilation failures stop the build.
-
-| Artifact | Prepared information | Work that remains at runtime |
-|---|---|---|
-| `app.discovery` | Ordered class declarations | Loading classes when needed |
-| `app.config-providers` | Ordered `#[AsConfig]` provider class names | Provider construction, invocation and configuration composition |
-| `app.boot` | Boot method membership | Attribute instances, DI arguments and boot calls |
-| `console.commands` | Command attribute membership | Command construction and registration |
-| `router.routes` | Router's portable compiled route schema | Request matching, DI and dynamic-context fallback |
-| `cqrs.maps` | Handler/listener descriptors and priorities | Dispatch and runtime callbacks |
-| `validation.rules` | Supported literal validation descriptions | Fresh rules/validators and unsupported DTO fallback |
-
-Cycle schema preparation is a separate explicit opt-in in Cycle App: schema compilation can read database metadata and must not synchronize tables or run migrations. Interceptor 4 uses its native runtime attribute cache and needs no separate build map; the Skeleton no longer installs the redundant Interceptor App adapter.
-
-A bootstrap pins one `PreparedBuild`. Rebuilding or cleaning does not switch artifacts under an existing worker. Restart workers when deploying new code. `app:clean` only unpublishes the current pointer, works without evaluating providers, and preserves generations that running processes may still use. Remove old generation directories only as part of offline release cleanup after those processes stop.
-
-Missing or incompatible optional artifacts fall back to source. To make selected optimizations a deployment requirement, pass explicit `requiredArtifacts` to `ApplicationBuildRunner::build()` and runtime `ConfigFactory::create()`, for example `['app.discovery', 'app.config-providers', 'app.boot', 'console.commands']`. An empty builder set and empty maps are valid. Required-artifact policy is independent of `APP_ENV`.
-
-### Migration from individual map files
-
-Custom builders must accept `BuildContext`, replace direct file writes with `$build->write('vendor.artifact', $payload, schemaVersion: 1)`, and report a deliberately unsupported optimization with `$build->skip('vendor.artifact', $reason)`. Unexpected exceptions must propagate. Constructor injection continues to provide source dependencies. Builders must not read outputs of other participants in the same run.
-
-Per-builder cleaners, output path/generation constructor arguments and independent `classes.php`, `boot.php`, `commands.php` readers are replaced by the shared protocol. Old files are ignored; a rebuild produces the new generation format. The optional runtime snapshot is addressed through `AppConfigKey::PREPARED_BUILD` rather than probing whether its concrete class can be autowired.
-
-Skeleton 6 targets App/Console 6, Config 4, DI 6, Router 4 / Router App 6, CQRS 5 / CQRS App 6, Validation 4 / Validation App 4 and Error Handler App 2 on PHP 8.5.13+. Full adds Auth 4 and Cycle App 3. WebSocket uses WebSocket App 3 and Clock 2.
-
-The installer and root manifest use release constraints. Verification from Packagist requires compatible releases of the whole graph. Development verification uses the pinned integration sources. [Integration instructions](integration/README.md)
-
-## Development
-
-- `composer test` checks actual bootstrap and build-command help.
-- `composer serve` starts the HTTP development server.
-- `bin/console.php` is the console entry point.
-- HTTP presets add `public/index.php`, route and pipeline configuration.
-- WebSocket presets add `bin/websocket.php` and `config/websocket.php`.
-
-See package documentation for [App](https://github.com/Componenta/app), [DI](https://github.com/Componenta/di), [Config](https://github.com/Componenta/config), [Router App](https://github.com/Componenta/router-app), [CQRS App](https://github.com/Componenta/cqrs-app), [Interceptor](https://github.com/Componenta/interceptor), [Validation App](https://github.com/Componenta/validation-app), [Policy](https://github.com/Componenta/policy), [Cycle App](https://github.com/Componenta/cycle-app) and [WebSocket App](https://github.com/Componenta/websocket-app).
+[MIT](LICENSE)

@@ -35,12 +35,12 @@ The gate includes Skeleton's installer tests, application build adapters, all fo
 
 The runner generates Web, Full, API, CLI and WebSocket projects through `Installer::install` in disposable copies. Web uses noninteractive defaults. The other four select their preset and keep the remaining defaults. Each unmodified manifest is saved as `presets/<name>/composer.generated.json`. Composer then adds the path repositories and resolves the generated runtime and development requirements with `--no-install --no-scripts --no-plugins`. The release gate installs and exercises each generated project.
 
-After the participating branches are published, other packages can call the central workflow:
+Other packages can call the central workflow on the maintained main branch:
 
 ```yaml
 jobs:
   application-build:
-    uses: componenta/skeleton/.github/workflows/build-integration.yml@audit/source-integration-2026-12-05
+    uses: componenta/skeleton/.github/workflows/build-integration.yml@main
     with:
       repository: ${{ github.repository }}
       revision: ${{ github.sha }}
@@ -48,11 +48,11 @@ jobs:
       contents: read
 ```
 
-The workflow uploads source/dependency locks, logs and reports even after a failed run. A local passing run does not establish that a remote GitHub Actions run has passed.
+For reproducible callers, pin the workflow to a reviewed commit SHA instead of the moving main ref. The workflow uploads source/dependency locks, logs and reports even after a failed run. A local passing run does not establish that a remote GitHub Actions run has passed.
 
 ## Released package integration
 
-Check all five generated projects against an exact published Skeleton version:
+Check all five generated projects against an exact published Skeleton version (for example 6.0.0). [Verified preset scope](../docs/preset-compatibility.md):
 
 ```sh
 php integration/release.php --version=X.Y.Z
