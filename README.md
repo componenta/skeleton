@@ -6,7 +6,7 @@ Create a Componenta application with a configured dependency container, console,
 
 ## Quick start
 
-Skeleton 6 requires PHP `^8.5.13`, Composer 2 and the ctype, json and mbstring extensions. Selected integrations may require additional extensions.
+Skeleton 6 requires PHP `^8.5.13`, Composer 2 with plugin API 2.6 or later (within 2.x), and the ctype, json and mbstring extensions. Selected integrations may require additional extensions.
 
 ```sh
 composer create-project componenta/skeleton my-app 6.0.0
@@ -14,7 +14,7 @@ cd my-app
 php bin/console.php list
 ```
 
-Choose a preset during installation. The default Web preset also starts locally with:
+Keep Composer scripts and the explicitly authorized package plugins enabled. Choose a preset during installation. The default Web preset also starts locally with:
 
 ```sh
 composer serve
@@ -45,16 +45,15 @@ The installer creates a local `.env` with development defaults. Configure creden
 
 ## Deployment
 
-Set `APP_ENV=production` and disable `APP_DEBUG` for production. HTTP deployments must expose only `public/` as the document root.
+Set `APP_ENV=production` and `APP_DEBUG=false` in the deployed environment. HTTP deployments must expose only `public/` as the document root. Preserve the application's resolved `composer.lock` for reproducible installations.
 
-Optional application preparation:
+Install production dependencies:
 
 ```sh
 composer install --no-dev --optimize-autoloader
-APP_BUILD_ID=release-1 php bin/console.php app:build
 ```
 
-Use the same immutable `APP_BUILD_ID` in the deployed runtime. Rebuild after structural code or configuration changes and restart workers. Source mode works without prepared artifacts, including in production. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
+For optional preparation, set an immutable `APP_BUILD_ID` (for example `release-1`) in the deployed environment before running `php bin/console.php app:build`. Use the same ID and structural configuration at runtime. Rebuild after structural code or configuration changes and restart workers. Source mode works without prepared artifacts, including in production. `php bin/console.php app:clean` unpublishes the current build without deleting generations still needed by running workers.
 
 See the [application guide](docs/application.md) for configuration, extension points, build behavior, deployment requirements and migration from earlier versions. See [preset compatibility](docs/preset-compatibility.md) for verified installation scope.
 

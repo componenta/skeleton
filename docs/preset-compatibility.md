@@ -1,17 +1,17 @@
 # Skeleton 6 preset compatibility
 
-Skeleton 6.0.0 is a published Composer project. All presets require PHP `^8.5.13`, Composer 2 and the extensions declared by the selected dependencies.
+Skeleton 6.0.0 is a published Composer project. All presets require PHP `^8.5.13`, Composer 2 with plugin API `^2.6` and the extensions declared by the selected dependencies.
 
 The installer selects stable version constraints for the following integration families:
 
-| Common runtime | Additional preset integrations |
+| Integration family | Preset availability |
 | --- | --- |
 | App 6, App Console 6, Config 4, DI 6, Validation 4, Validation App 4, Error Handler App 2, Composer Plugin 2 | All presets |
 | App HTTP 4, HTTP 2, Router 4, Router App 6, Interceptor 4 | Web, API, Full |
 | CQRS App 6, CQRS 5, CQRS Policy 4.1, Policy 4 | Web, API, Full by default |
 | Templater App 1.3 | Web, Full by default |
 | Auth 4, Auth App 3, Auth HTTP 2, split Auth method/session packages, Cycle App 3, CQRS Transaction Cycle 3.1 | Full by default |
-| WebSocket App 3, Clock 2 | WebSocket by default; optional on other presets |
+| WebSocket App 3, WebSocket Server 2, Clock 2 | WebSocket by default; optional on other presets |
 
 The generated project's manifest and Composer lock are authoritative for exact package versions, adapters and extensions.
 

@@ -7,7 +7,7 @@ php integration/run.php
 php integration/run.php --sources=/absolute/path/to/componenta-checkouts
 ```
 
-PHP 8.5.13 or newer, Composer 2 and Git must be on `PATH`. SQLite, DOM, mbstring and the other declared package extensions must be installed. The runner does not ignore platform requirements.
+PHP compatible with `^8.5.13`, Composer 2 and Git must be on `PATH`. SQLite, DOM, mbstring and the other declared package extensions must be installed. The runner does not ignore platform requirements.
 
 `sources.json` declares every Componenta library used by this gate, its source revision and its projected package version. Audited libraries use exact Git commits. A projected version lets Composer check the candidate graph before publication. Every run records the actual resolved commits in `source-lock.json` and the resolved dependency graph in `composer.lock`.
 
