@@ -338,7 +338,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "6d721be960ac728f8422cb2958f326ec61d93501",
+            "ref": "8733e0809236d2f9b881891c9dc0bc9104f6ded1",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
