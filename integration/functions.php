@@ -405,8 +405,10 @@ function junitSummary(string $path): array
 
     // Pest may put raw binary dataset names in PHPUnit's XML attributes.
     // Repair their encoding without relaxing XML parsing or rewriting the report.
+    // Binary-value tests can include non-XML control characters in dataset names.
+    $xml = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', "\u{FFFD}", mb_scrub($report, 'UTF-8'));
     $document = new DOMDocument();
-    if (!$document->loadXML(mb_scrub($report, 'UTF-8'), LIBXML_NONET)) {
+    if ($xml === null || !$document->loadXML($xml, LIBXML_NONET)) {
         throw new RuntimeException('Invalid JUnit output: ' . $path);
     }
     $cases = $document->getElementsByTagName('testcase');

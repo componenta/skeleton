@@ -15,6 +15,7 @@ set_error_handler(static function (int $level, string $message, string $file, in
  */
 
 require_once __DIR__ . '/functions.php';
+require_once __DIR__ . '/presets.php';
 
 $work = null;
 $workspaceCreated = false;
@@ -294,9 +295,21 @@ try {
         echo $preset . ': ' . json_encode($report['presets'][$preset], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
         writeJson($work . '/report.json', $report);
     }
+    $report['sourceOnlyPresets'] = [];
+    foreach ($inventory['sourceOnlyPresets'] ?? [] as $preset => $requirements) {
+        $log = $work . '/logs/' . $preset . '-source-only.log';
+        echo 'Building the ' . $preset . " preset with source candidates...\n";
+        try {
+            $report['sourceOnlyPresets'][$preset] = testSourcePreset($work, $preset, $inventoryFile, $requirements, $log);
+        } catch (Throwable $error) {
+            $report['sourceOnlyPresets'][$preset] = ['passed' => false, 'error' => $error->getMessage()];
+        }
+        writeJson($work . '/report.json', $report);
+    }
     $allPassed = array_all($report['suites'], static fn (array $suite): bool => $suite['passed'])
         && array_all($report['checks'], static fn (array $check): bool => $check['passed'])
-        && array_all($report['presets'], static fn (array $preset): bool => $preset['passed']);
+        && array_all($report['presets'], static fn (array $preset): bool => $preset['passed'])
+        && array_all($report['sourceOnlyPresets'], static fn (array $preset): bool => $preset['passed']);
     $report['status'] = $allPassed ? 'passed' : 'failed';
     $report['finishedAt'] = gmdate(DATE_ATOM);
     writeJson($work . '/report.json', $report);

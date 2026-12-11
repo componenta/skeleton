@@ -174,32 +174,13 @@ try {
                     throw new RuntimeException('Expected a locked Componenta dependency: ' . $name);
                 }
             }
-            $providerFile = $project . '/' . $manifest['extra']['componenta']['config-providers-file'];
-            $providers = require $providerFile;
-            if (!is_array($providers) || $providers === []) {
-                throw new RuntimeException('Composer did not generate the provider list.');
-            }
-            command([PHP_BINARY, 'bin/console.php', 'app:build', '--no-ansi'], $project, $log);
-            $generation = readJson($project . '/var/cache/build/current.json')['generation'];
-            if (preg_match('/\A[a-f0-9]+\z/D', $generation) !== 1
-                || !is_file($project . '/var/cache/build/generations/' . $generation . '/_manifest.php')) {
-                throw new RuntimeException('App build did not publish a build generation.');
-            }
-            command([PHP_BINARY, 'bin/console.php', 'list', '--no-ansi'], $project, $log);
-            $junit = $work . '/logs/' . $preset . '.xml';
-            $composer(['test', '--no-interaction', '--no-ansi', '--', '--colors=never', '--log-junit=' . $junit], $project, $log);
-            $tests = junitSummary($junit);
-            if ($tests['tests'] <= $tests['skipped'] || $tests['failures'] !== 0 || $tests['errors'] !== 0) {
-                throw new RuntimeException('The generated application did not pass any smoke tests.');
-            }
+            $application = testInstalledPreset($project, $manifest, $composer, $log, $work . '/logs/' . $preset . '.xml');
             $report['presets'][$preset] = [
                 'passed' => true,
                 'packages' => count($lock['packages']),
                 'developmentPackages' => count($lock['packages-dev'] ?? []),
                 'componentaPackages' => $selected,
-                'providers' => count($providers),
-                'generation' => $generation,
-                'tests' => $tests,
+                ...$application,
                 'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),
             ];
             echo 'Passed ' . $preset . ' with ' . count($selected) . " Componenta ZIPs.\n";

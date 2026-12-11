@@ -19,8 +19,10 @@ if (!array_key_exists($preset, INTEGRATION_PRESETS)) {
 }
 require $workspace . '/vendor/autoload.php';
 
+$inventory = readJson($argv[3] ?? (__DIR__ . '/sources.json'));
+$sourceOnly = ($argv[4] ?? null) === '--source-only';
 $source = $workspace . '/sources/skeleton';
-$target = $workspace . '/presets/' . $preset;
+$target = $workspace . '/presets/' . $preset . ($sourceOnly ? '-source-only' : '');
 if (file_exists($target)) {
     throw new RuntimeException('Preset target must be a new directory.');
 }
@@ -56,7 +58,20 @@ if (isset($generated['require'][$nyholm])
 }
 copy($target . '/composer.json', $target . '/composer.generated.json');
 
-$published = presetReleases(readJson($argv[3] ?? (__DIR__ . '/sources.json'))['sources']);
+$published = presetReleases($inventory['sources']);
+if ($sourceOnly) {
+    $requirements = $inventory['sourceOnlyPresets'][$preset] ?? [];
+    if ($requirements === []) {
+        throw new RuntimeException('No source-only requirements for the ' . $preset . ' preset.');
+    }
+    foreach ($requirements as $name) {
+        if (!isset($generated['require'][$name], $published[$name])) {
+            throw new RuntimeException('Source-only preset requirement is not a published Installer dependency: ' . $name . '.');
+        }
+        $generated['require'][$name] = $inventory['sources'][$name]['version'];
+        unset($published[$name]);
+    }
+}
 foreach ($published as $name => $release) {
     if (isset($generated['require'][$name])) {
         $generated['require'][$name] = intersection([$generated['require'][$name], $release['version']]);

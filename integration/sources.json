@@ -1230,6 +1230,17 @@
         "cli",
         "websocket"
     ],
+    "sourceOnlyPresets": {
+        "full": [
+            "componenta/auth",
+            "componenta/auth-jwt",
+            "componenta/auth-magic-link",
+            "componenta/auth-otp",
+            "componenta/auth-remember-me",
+            "componenta/auth-session-http",
+            "componenta/cqrs-policy"
+        ]
+    },
     "checks": [
         {
             "name": "cqrs-app-phpstan",

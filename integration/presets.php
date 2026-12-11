@@ -76,3 +76,75 @@ function verifyPreset(string $project, string $preset): array
 
     return $manifest;
 }
+
+
+/** Build and smoke-test an installed preset with its generated provider list. */
+function testInstalledPreset(
+    string $project, array $manifest, callable $composer, string $log, string $junit,
+): array {
+    $providerFile = $project . '/' . $manifest['extra']['componenta']['config-providers-file'];
+    $providers = require $providerFile;
+    if (!is_array($providers) || $providers === []) {
+        throw new RuntimeException('Composer did not generate the provider list.');
+    }
+    command([PHP_BINARY, 'bin/console.php', 'app:build', '--no-ansi'], $project, $log);
+    $generation = readJson($project . '/var/cache/build/current.json')['generation'];
+    if (preg_match('/\A[a-f0-9]+\z/D', $generation) !== 1
+        || !is_file($project . '/var/cache/build/generations/' . $generation . '/_manifest.php')) {
+        throw new RuntimeException('App build did not publish a build generation.');
+    }
+    command([PHP_BINARY, 'bin/console.php', 'list', '--no-ansi'], $project, $log);
+    $composer(['test', '--no-interaction', '--no-ansi', '--', '--colors=never', '--log-junit=' . $junit], $project, $log);
+    $tests = junitSummary($junit);
+    if ($tests['tests'] <= $tests['skipped'] || $tests['failures'] !== 0 || $tests['errors'] !== 0) {
+        throw new RuntimeException('The generated application did not pass any smoke tests.');
+    }
+
+    return ['providers' => count($providers), 'generation' => $generation, 'tests' => $tests];
+}
+
+/** Install and build with the same sources already captured by the source gate. */
+function testSourcePreset(string $work, string $preset, string $inventoryFile, array $requirements, string $log): array
+{
+    command([PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset, $inventoryFile, '--source-only'], $work, $log);
+    $project = $work . '/presets/' . $preset . '-source-only';
+    $composer = static fn (array $args, string $cwd, string $log): array => command(composerCommand(...$args), $cwd, $log);
+    $composer(['update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-ansi'], $project, $log);
+    $composer(['check-platform-reqs', '--no-interaction', '--no-ansi'], $project, $log);
+    $manifest = readJson($project . '/composer.json');
+    $lock = readJson($project . '/composer.lock');
+    verifyNativeCqrsLock($lock);
+    $installed = readJson($project . '/vendor/composer/installed.json')['packages'];
+    $snapshots = readJson($work . '/source-lock.json')['sources'];
+    $packages = [];
+    foreach ($installed as $package) {
+        $name = $package['name'];
+        if (!isset($snapshots[$name]) || in_array($name, $manifest['repositories'][0]['exclude'], true)) {
+            continue;
+        }
+        $short = substr($name, strlen('componenta/'));
+        $source = realpath($work . '/sources/' . $short);
+        $installation = realpath($project . '/vendor/composer/' . $package['install-path']);
+        if (($package['dist']['type'] ?? null) !== 'path' || $source === false || $source !== $installation
+            || $package['version'] !== $snapshots[$name]['projectedVersion']) {
+            throw new RuntimeException('Expected an installed pinned source for ' . $name . '.');
+        }
+        $packages[$name] = [
+            'version' => $package['version'],
+            'sha' => $snapshots[$name]['sha'],
+            'snapshotSha256' => $snapshots[$name]['snapshotSha256'],
+        ];
+    }
+    foreach ($requirements as $name) {
+        if (!isset($packages[$name])) {
+            throw new RuntimeException('Source-only preset did not install the candidate ' . $name . '.');
+        }
+    }
+
+    return [
+        'passed' => true,
+        'sources' => $packages,
+        'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),
+        ...testInstalledPreset($project, $manifest, $composer, $log, $work . '/logs/' . $preset . '-source-only.xml'),
+    ];
+}
