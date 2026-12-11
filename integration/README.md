@@ -15,6 +15,8 @@ For a revision newer than a published tag, the projected version identifies its 
 
 A source entry can declare a published preset release as a version and exact commit under "presetRelease". The shared source suites exercise the candidate version. Generated presets and the candidate ZIP gate use the named published release when the installer still selects its stable line. The runner checks the locked ZIP against that version and commit. The installer manifest is preserved in the generated snapshot.
 
+The source graph exercises the shared Identity provider with Auth 5, its migrated consumers, CQRS Policy and native Queue delivery. The public installer still selects the published CQRS Policy and Auth major lines where its preset constraints require them. Their published versions and archive commits are pinned by the inventory.
+
 The remote mode fetches public GitHub sources. A package workflow can override exactly one inventory entry with `COMPONENTA_REPOSITORY=componenta/package` and `COMPONENTA_REVISION=<commit>`. Both values are required together. The reusable workflow takes these values as `repository` and `revision` inputs. Use `repository` in an inventory entry when its GitHub repository differs from the Composer package name, as with `componenta/http-cookie`.
 
 The inventory pairs the Validation App tests with Validation 4. Use local mode to verify new changes to either package against the same dependency graph.
