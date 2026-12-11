@@ -60,17 +60,15 @@ copy($target . '/composer.json', $target . '/composer.generated.json');
 
 $published = presetReleases($inventory['sources']);
 if ($sourceOnly) {
-    $requirements = $inventory['sourceOnlyPresets'][$preset] ?? [];
-    if ($requirements === []) {
-        throw new RuntimeException('No source-only requirements for the ' . $preset . ' preset.');
-    }
+    $requirements = $inventory['sourceOnlyPresets'][$preset]
+        ?? throw new RuntimeException('No source-only configuration for the ' . $preset . ' preset.');
     foreach ($requirements as $name) {
         if (!isset($generated['require'][$name], $published[$name])) {
             throw new RuntimeException('Source-only preset requirement is not a published Installer dependency: ' . $name . '.');
         }
         $generated['require'][$name] = $inventory['sources'][$name]['version'];
-        unset($published[$name]);
     }
+    $published = [];
 }
 foreach ($published as $name => $release) {
     if (isset($generated['require'][$name])) {

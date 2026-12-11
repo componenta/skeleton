@@ -119,7 +119,7 @@ function testSourcePreset(string $work, string $preset, string $inventoryFile, a
     $packages = [];
     foreach ($installed as $package) {
         $name = $package['name'];
-        if (!isset($snapshots[$name]) || in_array($name, $manifest['repositories'][0]['exclude'], true)) {
+        if (!isset($snapshots[$name])) {
             continue;
         }
         $short = substr($name, strlen('componenta/'));
