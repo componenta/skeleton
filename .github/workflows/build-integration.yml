@@ -45,11 +45,21 @@ jobs:
         image: mysql:8.4
         env:
           MYSQL_ROOT_PASSWORD: root
-          MYSQL_DATABASE: cqrs_transport
+          MYSQL_DATABASE: auth_session_test
+          MYSQL_ROOT_HOST: '%'
         ports:
           - 3306:3306
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+      redis:
+        image: redis:7.4
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=20
@@ -77,20 +87,24 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5.13'
-          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pdo_mysql, pdo_pgsql, pdo_sqlite, sockets, sodium, xml, xmlreader, xmlwriter, zip
+          extensions: ctype, curl, dom, exif, fileinfo, gd, mbstring, pcntl, pdo_mysql, pdo_pgsql, pdo_sqlite, posix, sockets, sodium, xml, xmlreader, xmlwriter, zip
           coverage: none
           tools: composer:v2
-      - name: Create the isolated Auth Session test database
+      - name: Create the isolated Queue PostgreSQL test database
         run: >-
-          php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))->exec("CREATE DATABASE auth_session_test");'
+          php -r '(new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres", "postgres", "postgres"))->exec("CREATE DATABASE queue_test");'
       - name: Resolve sources and run integration suites
         run: php integration/run.php --work="$GITHUB_WORKSPACE/integration/.work/source"
         env:
           COMPONENTA_REPOSITORY: ${{ inputs.repository || github.repository }}
           COMPONENTA_REVISION: ${{ inputs.revision || github.sha }}
-          CQRS_TRANSPORT_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=cqrs_transport
-          CQRS_TRANSPORT_TEST_MYSQL_USER: root
-          CQRS_TRANSPORT_TEST_MYSQL_PASSWORD: root
+          COMPONENTA_TEST_REDIS_PORT: '6379'
+          QUEUE_TEST_DSN: pgsql:host=127.0.0.1;port=5432;dbname=queue_test;connect_timeout=5
+          QUEUE_TEST_USER: postgres
+          QUEUE_TEST_PASSWORD: postgres
+          QUEUE_TEST_MYSQL_PORT: '3306'
+          QUEUE_TEST_MYSQL_USER: root
+          QUEUE_TEST_MYSQL_PASSWORD: root
           AUTH_SESSION_TEST_MYSQL_DSN: mysql:host=127.0.0.1;port=3306;dbname=auth_session_test
           AUTH_SESSION_TEST_MYSQL_USER: root
           AUTH_SESSION_TEST_MYSQL_PASSWORD: root

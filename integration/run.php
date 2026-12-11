@@ -35,8 +35,13 @@ try {
     if ($local === null && isset($options['inventory'])) {
         throw new RuntimeException('--inventory is supported with local sources only.');
     }
-    $inventoryFile = $options['inventory'] ?? (__DIR__ . '/sources.json');
+    $inventoryPath = $options['inventory'] ?? (__DIR__ . '/sources.json');
+    $inventoryFile = realpath($inventoryPath);
+    if ($inventoryFile === false) {
+        throw new RuntimeException('Source inventory does not exist: ' . $inventoryPath);
+    }
     $inventory = readJson($inventoryFile);
+    $publishedPresets = presetReleases($inventory['sources']);
     $report['inventorySha256'] = hash_file('sha256', $inventoryFile);
     $work = newWorkspacePath($options['work'] ?? (__DIR__ . '/.work/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4))));
     if ($local !== null) {
@@ -162,6 +167,7 @@ try {
     command(composerCommand('update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts'), $work, $composerLog);
     command(composerCommand('check-platform-reqs', '--no-interaction'), $work, $composerLog);
     $lock = readJson($work . '/composer.lock');
+    verifyNativeCqrsLock($lock);
     $report['installedPackages'] = count($lock['packages']) + count($lock['packages-dev'] ?? []);
     $report['composerLockSha256'] = hash_file('sha256', $work . '/composer.lock');
     $report['sourceLockSha256'] = hash_file('sha256', $work . '/source-lock.json');
@@ -207,6 +213,7 @@ try {
             $nativeLockPath = $work . '/native-locks/' . $suite['name'] . '.json';
             directory(dirname($nativeLockPath));
             $nativeLock = readJson($project . '/composer.lock');
+            verifyNativeCqrsLock($nativeLock);
             foreach (array_merge($nativeLock['packages'], $nativeLock['packages-dev'] ?? []) as $nativePackage) {
                 $name = $nativePackage['name'];
                 if (isset($versions[$name]) && $nativePackage['version'] !== $versions[$name]) {
@@ -258,12 +265,26 @@ try {
         $log = $work . '/logs/preset-' . $preset . '.log';
         echo 'Resolving actual Installer output for ' . $preset . "...\n";
         try {
-            command([PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset], $work, $log);
+            command([PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset, $inventoryFile], $work, $log);
             $project = $work . '/presets/' . $preset;
             command(composerCommand('update', '--no-install', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction'), $project, $log);
             $lock = readJson($project . '/composer.lock');
+            verifyNativeCqrsLock($lock);
+            $published = [];
+            foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+                if (isset($publishedPresets[$package['name']])) {
+                    $dist = $package['dist'] ?? [];
+                    if (($dist['type'] ?? null) !== 'zip' || !str_starts_with($dist['url'] ?? '', 'https://')) {
+                        throw new RuntimeException('Expected a published preset ZIP for ' . $package['name'] . '.');
+                    }
+                    $published[$package['name']] = ['version' => $package['version'], 'reference' => $dist['reference'] ?? null];
+                }
+            }
+            verifyPlannedReleaseVersions($published, $inventory['sources']);
+            verifyPlannedReleaseReferences($published, $inventory['sources']);
             $report['presets'][$preset] = [
                 'passed' => true, 'packages' => count($lock['packages']), 'developmentPackages' => count($lock['packages-dev'] ?? []),
+                'publishedReleases' => $published,
                 'generatedManifestSha256' => hash_file('sha256', $project . '/composer.generated.json'),
                 'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),
             ];

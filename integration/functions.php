@@ -26,12 +26,12 @@ function writeJson(string $path, array $value): void
 
 /**
  * @param array<string, array{version:string}> $installed
- * @param array<string, array{version:string}> $sources
+ * @param array<string, array{version:string, presetRelease?:array{version:string, ref:string}}> $sources
  */
 function verifyPlannedReleaseVersions(array $installed, array $sources): void
 {
     foreach ($installed as $name => $package) {
-        $planned = $sources[$name]['version'] ?? null;
+        $planned = $sources[$name]['presetRelease']['version'] ?? $sources[$name]['version'] ?? null;
         if (!is_string($planned)) {
             throw new RuntimeException('No planned release version for ' . $name . '.');
         }
@@ -46,12 +46,12 @@ function verifyPlannedReleaseVersions(array $installed, array $sources): void
 
 /**
  * @param array<string, array{reference:?string}> $installed
- * @param array<string, array{ref:string, releaseRef?:string}> $sources
+ * @param array<string, array{ref:string, releaseRef?:string, presetRelease?:array{version:string, ref:string}}> $sources
  */
 function verifyPlannedReleaseReferences(array $installed, array $sources): void
 {
     foreach ($installed as $name => $package) {
-        $expected = $sources[$name]['releaseRef'] ?? $sources[$name]['ref'] ?? null;
+        $expected = $sources[$name]['presetRelease']['ref'] ?? $sources[$name]['releaseRef'] ?? $sources[$name]['ref'] ?? null;
         if (!is_string($expected) || preg_match('/\A[a-f0-9]{40}\z/D', $expected) !== 1) {
             throw new RuntimeException('No exact release commit for ' . $name . '.');
         }
@@ -59,6 +59,35 @@ function verifyPlannedReleaseReferences(array $installed, array $sources): void
         if ($package['reference'] !== $expected) {
             throw new RuntimeException('Published ZIP commit differs for ' . $name . '. Expected ' . $expected
                 . ', installed ' . ($package['reference'] ?? 'no reference') . '.');
+        }
+    }
+}
+
+/** @return array<string, array{version:string, ref:string}> */
+function presetReleases(array $sources): array
+{
+    $releases = [];
+    foreach ($sources as $name => $source) {
+        if (!array_key_exists('presetRelease', $source)) {
+            continue;
+        }
+        $release = $source['presetRelease'];
+        if (!is_array($release) || !is_string($release['version'] ?? null)
+            || preg_match('/\A\d+\.\d+\.\d+\z/D', $release['version']) !== 1
+            || !is_string($release['ref'] ?? null) || preg_match('/\A[a-f0-9]{40}\z/D', $release['ref']) !== 1) {
+            throw new RuntimeException('Invalid published preset release for ' . $name . '.');
+        }
+        $releases[$name] = $release;
+    }
+
+    return $releases;
+}
+
+function verifyNativeCqrsLock(array $lock): void
+{
+    foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+        if (preg_match('~\Acomponenta/cqrs-transport(?:-|\z)~D', $package['name']) === 1) {
+            throw new RuntimeException('The resolved graph contains retired package ' . $package['name'] . '.');
         }
     }
 }

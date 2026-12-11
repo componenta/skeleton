@@ -56,10 +56,17 @@ if (isset($generated['require'][$nyholm])
 }
 copy($target . '/composer.json', $target . '/composer.generated.json');
 
-$workspaceManifest = json_decode(file_get_contents($workspace . '/composer.json'), true, flags: JSON_THROW_ON_ERROR);
+$published = presetReleases(readJson($argv[3] ?? (__DIR__ . '/sources.json'))['sources']);
+foreach ($published as $name => $release) {
+    if (isset($generated['require'][$name])) {
+        $generated['require'][$name] = intersection([$generated['require'][$name], $release['version']]);
+    }
+}
+$workspaceManifest = readJson($workspace . '/composer.json');
 $generated['repositories'] = [[
     'type' => 'path', 'url' => $workspace . '/sources/*',
     'options' => $workspaceManifest['repositories'][0]['options'],
+    'exclude' => array_keys($published),
 ]];
 file_put_contents($target . '/composer.json', json_encode($generated, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");
 echo 'Generated ' . $preset . ' using the public Installer::install entry point.' . "\n";

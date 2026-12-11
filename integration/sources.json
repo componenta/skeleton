@@ -300,9 +300,8 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "5e0f7d0e2270cae8e7b3a08989816fd194696855",
-            "version": "6.0.0",
-            "releaseRef": "2e6c9ebaaa3e17b82def6adb90b1bd5cc32f4c2a",
+            "ref": "4d0c62458d172ba1c7abed43595c6c603c581e67",
+            "version": "6.0.1",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -322,13 +321,27 @@
             }
         },
         "componenta/cqrs-policy": {
-            "ref": "c297f48c4fb3306f660dd825af7a85c833335534",
-            "version": "4.1.0",
+            "ref": "2d22330f1a2a0a663120683c23b63e95cded2958",
+            "version": "5.0.0",
+            "presetRelease": {
+                "version": "4.1.0",
+                "ref": "c297f48c4fb3306f660dd825af7a85c833335534"
+            },
             "test": {
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml",
                     "--compact"
+                ]
+            }
+        },
+        "componenta/cqrs-queue": {
+            "ref": "e3e1f67619a131dfc193ebfce7a5f265167105a1",
+            "version": "1.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
                 ]
             }
         },
@@ -350,37 +363,6 @@
                 "args": [
                     "--configuration=phpunit.xml",
                     "--compact"
-                ]
-            }
-        },
-        "componenta/cqrs-transport": {
-            "ref": "6ae3862a804cd1c4a90a0ad3cdfb72f6eafa81bd",
-            "version": "5.1.0",
-            "test": {
-                "runner": "pest",
-                "args": [
-                    "--configuration=phpunit.xml",
-                    "--compact"
-                ]
-            }
-        },
-        "componenta/cqrs-transport-console": {
-            "ref": "cd7a337b152f05d995cebd1e7506ebb7ccf23aff",
-            "version": "3.0.0",
-            "test": {
-                "runner": "pest",
-                "args": [
-                    "--configuration=phpunit.xml.dist"
-                ]
-            }
-        },
-        "componenta/cqrs-transport-cycle": {
-            "ref": "b3142d97a5a717e39ba8a3512bfe022dab74f77e",
-            "version": "2.0.0",
-            "test": {
-                "runner": "pest",
-                "args": [
-                    "--configuration=phpunit.xml.dist"
                 ]
             }
         },
@@ -933,8 +915,8 @@
             }
         },
         "componenta/queue": {
-            "ref": "7b5b4582ad398be9791e8fcc082098d896195040",
-            "version": "1.0.0",
+            "ref": "719b8107c11d143d731a18cecdee480e43ab9b01",
+            "version": "1.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -945,6 +927,26 @@
         "componenta/queue-app": {
             "ref": "9839035fbe5e361bcf2daadce10b4daa2af97353",
             "version": "1.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
+        },
+        "componenta/queue-console": {
+            "ref": "ffe47baeeab2bd4c52c684be1c4a4070e66ba5b8",
+            "version": "1.1.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml"
+                ]
+            }
+        },
+        "componenta/queue-cycle": {
+            "ref": "f5e27e0460cb1e40e912e61e531d80321cbe7f2b",
+            "version": "1.1.0",
             "test": {
                 "runner": "pest",
                 "args": [

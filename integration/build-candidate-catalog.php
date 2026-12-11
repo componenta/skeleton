@@ -62,14 +62,12 @@ if ($sourceLock['mode'] !== 'remote' || $report['status'] !== 'passed'
 }
 
 $preferPublished = ($argv[2] ?? null) === '--prefer-published';
-$inventory = [];
-if ($preferPublished) {
-    $inventoryFile = __DIR__ . '/sources.json';
-    if (hash_file('sha256', $inventoryFile) !== ($report['inventorySha256'] ?? null)) {
-        throw new RuntimeException('Published package selection requires the verified source inventory.');
-    }
-    $inventory = readJson($inventoryFile)['sources'];
+$inventoryFile = __DIR__ . '/sources.json';
+if (hash_file('sha256', $inventoryFile) !== ($report['inventorySha256'] ?? null)) {
+    throw new RuntimeException('Candidate package selection requires the verified source inventory.');
 }
+$inventory = readJson($inventoryFile)['sources'];
+$publishedPresets = presetReleases($inventory);
 
 $catalog = $source . '/candidate-catalog';
 directory($catalog . '/zips');
@@ -85,6 +83,7 @@ foreach (array_keys(INTEGRATION_PRESETS) as $preset) {
         throw new RuntimeException('Unexpected dependency lock for preset ' . $preset . '.');
     }
     $lock = readJson($lockPath);
+    verifyNativeCqrsLock($lock);
     foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
         $name = $package['name'];
         if (str_starts_with($name, 'componenta/')) {
@@ -98,6 +97,17 @@ $repository = [];
 foreach ($packages as $name => $package) {
     $entry = $sourceLock['sources'][$name] ?? null;
     $version = $package['version'];
+    if (isset($publishedPresets[$name])) {
+        $presetRelease = $publishedPresets[$name];
+        verifyPlannedReleaseVersions([$name => $package], $inventory);
+        verifyPlannedReleaseReferences([$name => ['reference' => $package['dist']['reference'] ?? null]], $inventory);
+        $published = findPublishedPackage($name, $presetRelease['version'], $presetRelease['ref']);
+        if ($published === null) {
+            throw new RuntimeException('Expected the published preset ZIP for ' . $name . ' ' . $presetRelease['version'] . ' at ' . $presetRelease['ref'] . '.');
+        }
+        $repository[$name][$presetRelease['version']] = $published;
+        continue;
+    }
     if (preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
         || $entry === null || $entry['dirty'] || $entry['projectedVersion'] !== $version
         || preg_match('/\A[a-f0-9]{40}\z/D', $entry['sha']) !== 1) {
