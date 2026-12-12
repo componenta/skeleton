@@ -218,7 +218,7 @@
             }
         },
         "componenta/auth-session-http": {
-            "ref": "092d53047521963b89adc87473a820e97b9ec511",
+            "ref": "15e757eb9e8b38d955a6852bf95f053e399b27b1",
             "version": "4.0.0",
             "presetRelease": {
                 "version": "3.0.0",
@@ -371,7 +371,7 @@
             }
         },
         "componenta/cqrs-policy": {
-            "ref": "dff895e64f66aef7b5c30954c52caec5ab626587",
+            "ref": "1e664540e3fd04fd8d155578e4b3774629b4af06",
             "version": "5.0.0",
             "presetRelease": {
                 "version": "4.1.0",
@@ -542,7 +542,7 @@
             }
         },
         "componenta/file-writer": {
-            "ref": "732dc2779ae1a73b47ac9c2cf90223d8db1a5428",
+            "ref": "89fa1b95ad78a32a9b7c5e6f519b210ad2b0885d",
             "version": "1.0.2",
             "test": {
                 "runner": "pest",
