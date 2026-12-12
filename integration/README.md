@@ -73,6 +73,20 @@ php integration/sync-versions.php --sources=/path/to/checkouts --write
 
 Each entry in `integrationProjects` names a `project` with a `../../*` path repository. Its version map covers Componenta requirements of the integration project, including its development requirements, and their transitive runtime dependencies. The source version is used even when the installer has a separate `presetRelease`. To test a different compatible version, set a project-specific `versionOverrides` object keyed by package name, for example `{"componenta/clock": "2.0.0"}`. Unused overrides fail the check. Composer still enforces the declared version constraints.
 
+## Composer checks for individual packages
+
+Jobs on `refactor/shared-contracts-20261212` can test a projected dependency before its release. Use the source-packages action after PHP setup and before Composer resolves the project. Pin the action to the reviewed Skeleton commit containing both the action and its inventory.
+
+```yaml
+- uses: componenta/skeleton/.github/actions/source-packages@<full-skeleton-commit>
+  with:
+    packages: config http
+```
+
+The action reads the version and exact commit of each listed package from `integration/sources.json`. It loads that revision's Composer metadata, checks the package name and prepends a package repository with the matching GitHub ZIP. Composer keeps resolving the declared constraints and all unlisted dependencies. The action only changes the disposable runner copy. Existing path repositories remain available. Use `manifest` to select a different Composer file relative to the workspace root.
+
+The action runs for pushes to the unification branch, its manual checks and pull requests involving that branch. Other branches keep their usual resolution. A source must have a numeric version and a full commit SHA. A tag alone does not qualify.
+
 ## Released package integration
 
 Check all five generated projects against an exact published Skeleton version (for example 6.0.0). [Verified preset scope](../docs/preset-compatibility.md):

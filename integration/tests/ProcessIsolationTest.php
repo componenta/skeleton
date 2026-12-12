@@ -5,6 +5,7 @@ declare(strict_types=1);
 use PHPUnit\Framework\TestCase;
 
 require_once dirname(__DIR__) . '/functions.php';
+require_once dirname(__DIR__) . '/SourcePackages.php';
 
 final class ProcessIsolationTest extends TestCase
 {
@@ -75,6 +76,76 @@ final class ProcessIsolationTest extends TestCase
         self::assertNotSame(0, $result['exitCode'], $result['output']);
         self::assertStringContainsString('ext-componenta-integration-missing', $result['output']);
         self::assertFileDoesNotExist($project . '/composer.lock');
+    }
+
+    public function testComposerResolvesTheExactSourceZipAndKeepsExistingRepositories(): void
+    {
+        $path = $this->composerProject('unification', ['componenta/config' => '^4.1']);
+        $manifest = $path . '/composer.json';
+        $ref = str_repeat('a', 40);
+        $sources = ['componenta/config' => ['version' => '4.1.0', 'ref' => $ref]];
+        $metadata = static fn (string $url): string => json_encode([
+            'name' => 'componenta/config', 'require' => ['php' => '^8.4'], 'license' => 'MIT',
+        ], JSON_THROW_ON_ERROR);
+        SourcePackages::configure($manifest, $sources, ['config'], $metadata);
+        $result = command(composerCommand(
+            'update', '--no-install', '--no-plugins', '--no-scripts', '--no-audit', '--no-progress',
+        ), $path, $this->root . '/composer.log', false);
+
+        self::assertSame(0, $result['exitCode'], $result['output']);
+        $config = readJson($path . '/composer.lock')['packages'][0];
+        self::assertSame('componenta/config', $config['name']);
+        self::assertSame('4.1.0', $config['version']);
+        self::assertSame(['php' => '^8.4'], $config['require']);
+        self::assertSame($ref, $config['dist']['reference']);
+        self::assertSame('https://api.github.com/repos/componenta/config/zipball/' . $ref, $config['dist']['url']);
+        self::assertContains(['packagist.org' => false], readJson($manifest)['repositories']);
+    }
+
+    public function testSourcePackagesKeepNamedPathRepositoriesAndTheCheckoutVersion(): void
+    {
+        $path = $this->root . '/composer.release.json';
+        $checkout = ['type' => 'path', 'url' => '../', 'options' => ['versions' => ['componenta/app' => '6.0.1']]];
+        writeJson($path, ['repositories' => ['checkout' => $checkout]]);
+        SourcePackages::configure(
+            $path,
+            ['componenta/config' => ['version' => '4.1.0', 'ref' => str_repeat('a', 40)]],
+            ['config'],
+            static fn (string $url): string => '{"name":"componenta/config"}',
+        );
+
+        self::assertSame($checkout, readJson($path)['repositories']['checkout']);
+    }
+
+    public function testSourcePackageMismatchDoesNotPartiallyRewriteTheProject(): void
+    {
+        $path = $this->composerProject('unexpected') . '/composer.json';
+        $original = file_get_contents($path);
+        $sources = [
+            'componenta/config' => ['version' => '4.1.0', 'ref' => str_repeat('a', 40)],
+            'componenta/http' => ['version' => '2.2.0', 'ref' => str_repeat('b', 40)],
+        ];
+        try {
+            SourcePackages::configure(
+                $path, $sources, ['config', 'http'],
+                static fn (string $url): string => '{"name":"componenta/config"}',
+            );
+            self::fail('A wrong package must not replace the required HTTP dependency.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('componenta/http', $error->getMessage());
+        }
+        self::assertSame($original, file_get_contents($path));
+    }
+
+    public function testSourcePackageRejectsAnUnpinnedRevisionBeforeResolution(): void
+    {
+        $path = $this->composerProject('unpinned') . '/composer.json';
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('componenta/config');
+        SourcePackages::configure(
+            $path, ['componenta/config' => ['version' => '4.1.0', 'ref' => 'main']], ['config'],
+            static fn (string $url): string => '{"name":"componenta/config"}',
+        );
     }
 
     public function testCheckingStaleIntegrationVersionsDoesNotRewriteTheManifest(): void

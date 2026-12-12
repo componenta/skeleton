@@ -1,0 +1,24 @@
+name: Componenta source packages
+description: Use selected Skeleton source revisions for a package's Composer checks
+inputs:
+  packages:
+    description: Space-separated Componenta package names without the vendor prefix
+    required: true
+  manifest:
+    description: Path to the disposable Composer manifest relative to the workspace
+    default: composer.json
+runs:
+  using: composite
+  steps:
+    - name: Configure source ZIPs for the unification branch
+      if: >-
+        github.ref == 'refs/heads/refactor/shared-contracts-20261212' ||
+        github.head_ref == 'refactor/shared-contracts-20261212' ||
+        github.base_ref == 'refactor/shared-contracts-20261212'
+      shell: bash
+      env:
+        SOURCE_PACKAGES: ${{ inputs.packages }}
+        SOURCE_MANIFEST: ${{ inputs.manifest }}
+      run: |
+        cd "$GITHUB_WORKSPACE"
+        php "$GITHUB_ACTION_PATH/prepare.php" "$SOURCE_MANIFEST" "$SOURCE_PACKAGES"
