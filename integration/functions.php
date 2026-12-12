@@ -25,6 +25,81 @@ function writeJson(string $path, array $value): void
 }
 
 /**
+ * Composer installs dev requirements only for the root project.
+ * @return array<string, string>
+ */
+function integrationVersions(array $manifest, array $sources, array $packages, array $overrides = []): array
+{
+    $pending = array_keys((array) ($manifest['require'] ?? []) + (array) ($manifest['require-dev'] ?? []));
+    $versions = [];
+    while ($pending !== []) {
+        $name = array_pop($pending);
+        if (!str_starts_with($name, 'componenta/') || isset($versions[$name])) {
+            continue;
+        }
+        if (!isset($sources[$name]['version'], $packages[$name])) {
+            throw new RuntimeException('Missing source or manifest for ' . $name . '.');
+        }
+        $versions[$name] = $overrides[$name] ?? $sources[$name]['version'];
+        foreach ($packages[$name]['require'] ?? [] as $dependency => $_) {
+            $pending[] = $dependency;
+        }
+    }
+    foreach ($overrides as $name => $version) {
+        if (!isset($versions[$name]) || !is_string($version) || !preg_match('/\A\d+\.\d+\.\d+\z/D', $version)) {
+            throw new RuntimeException('Invalid or unused integration version override for ' . $name . '.');
+        }
+    }
+    ksort($versions);
+
+    return $versions;
+}
+
+/** Check standalone path repositories before the shared Composer graph can mask stale versions. */
+function syncIntegrationVersions(string $base, array $inventory, array $packages, bool $write = false): void
+{
+    $errors = [];
+    $updates = [];
+    foreach ($inventory['integrationProjects'] ?? [] as $project) {
+        $name = $project['project'];
+        if (!preg_match('/\A[a-z0-9][a-z0-9-]*\z/D', $name)) {
+            throw new RuntimeException('Invalid integration project name.');
+        }
+        $relative = $name . '/integration/composer.json';
+        $path = $base . '/' . $relative;
+        // Preserve empty objects and named repositories when rewriting the manifest.
+        $manifest = json_decode(file_get_contents($path), flags: JSON_THROW_ON_ERROR);
+        $repo = array_find((array) ($manifest->repositories ?? []), static fn ($repo): bool =>
+            ($repo->type ?? null) === 'path' && ($repo->url ?? null) === '../../*');
+        if ($repo === null) {
+            throw new RuntimeException('Missing ../../* path repository in ' . $relative . '.');
+        }
+        $expected = integrationVersions((array) $manifest, $inventory['sources'], $packages, $project['versionOverrides'] ?? []);
+        $actual = (array) ($repo->options->versions ?? []);
+        if ($write) {
+            if ($actual !== $expected) {
+                $repo->options ??= new stdClass();
+                $repo->options->versions = (object) $expected;
+                $updates[$path] = (array) $manifest;
+            }
+            continue;
+        }
+        foreach ($expected + $actual as $package => $_) {
+            if (($actual[$package] ?? null) !== ($expected[$package] ?? null)) {
+                $errors[] = $relative . ' ' . $package . ' expected ' . ($expected[$package] ?? 'absent')
+                    . ', found ' . ($actual[$package] ?? 'absent');
+            }
+        }
+    }
+    if ($errors !== []) {
+        throw new RuntimeException(implode("\n", $errors) . "\nRun php integration/sync-versions.php --sources=/path/to/checkouts --write");
+    }
+    foreach ($updates as $path => $manifest) {
+        writeJson($path, $manifest);
+    }
+}
+
+/**
  * @param array<string, array{version:string}> $installed
  * @param array<string, array{version:string, presetRelease?:array{version:string, ref:string}}> $sources
  */

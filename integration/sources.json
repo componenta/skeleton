@@ -97,8 +97,8 @@
             }
         },
         "componenta/auth-http": {
-            "ref": "cac0d3bdc624a94ae493d9ea4de463a6ff0d15fe",
-            "version": "2.1.0",
+            "ref": "8fb28d7ba66dfe7e8f466569c26752f2864e7516",
+            "version": "2.2.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -121,8 +121,8 @@
             }
         },
         "componenta/auth-magic-link": {
-            "ref": "d9b0c45a21eb163e0977755b38393479e034c21e",
-            "version": "4.0.0",
+            "ref": "d071827d1814bcd924cf2ba1cfa60bf4755c3f55",
+            "version": "4.0.1",
             "presetRelease": {
                 "version": "3.0.0",
                 "ref": "5b789a95c0b67b2ade024923c6d905dd39e25e4a"
@@ -135,8 +135,8 @@
             }
         },
         "componenta/auth-otp": {
-            "ref": "e086c4be051676a176f191fe7afaa289a6d6d7ff",
-            "version": "4.0.0",
+            "ref": "672b6053b67cca5c13dd364f14ccce7d557be506",
+            "version": "4.0.1",
             "presetRelease": {
                 "version": "3.0.0",
                 "ref": "5a7b6e4260523d6ec6f50ad957cc6ebce921649d"
@@ -149,8 +149,8 @@
             }
         },
         "componenta/auth-password": {
-            "ref": "6de3a96e443ea240ca4fd3e90205405190742658",
-            "version": "3.1.0",
+            "ref": "a1facad1d60be79c4020bb5c9bf38c4dc420fa5a",
+            "version": "3.1.1",
             "presetRelease": {
                 "version": "3.0.0",
                 "ref": "bcb7ee55ea07b96aa4067b692b2f94f55e047043"
@@ -353,7 +353,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "c5bd39732343f74c9e5ffe4fdecdb65fd894fb32",
+            "ref": "e8cbb8b0ca225d74be608687b760087e0b509e6b",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
@@ -585,8 +585,8 @@
             }
         },
         "componenta/http": {
-            "ref": "c065802ff7311a596849477402b05742070c388f",
-            "version": "2.1.0",
+            "ref": "b2f373114fe45e82d38ac882b0fa021239582112",
+            "version": "2.2.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -637,8 +637,8 @@
             }
         },
         "componenta/http-cors-middleware": {
-            "ref": "df1a2f6e1a34649dc24ef3233cce9e0ba4f7eea0",
-            "version": "4.0.1",
+            "ref": "fb688c43a213172be244d6a302cc177da41ecce7",
+            "version": "4.0.2",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -647,8 +647,8 @@
             }
         },
         "componenta/http-csrf-middleware": {
-            "ref": "8a136269bb8f05be39a19a791f55c4bf8a42ee82",
-            "version": "4.0.1",
+            "ref": "38f0be24715126143378a70f17e135d2057741e7",
+            "version": "4.0.2",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -789,8 +789,8 @@
             }
         },
         "componenta/image-compressor": {
-            "ref": "27e4c994c0c735c1595bc2c6ea9889272da904aa",
-            "version": "2.0.2",
+            "ref": "e2576af69266e7796a7ed42280243327663049a1",
+            "version": "2.0.3",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -800,8 +800,8 @@
             }
         },
         "componenta/image-converter": {
-            "ref": "a262c30b8be864461e216002e4c440c0a81053a1",
-            "version": "2.0.2",
+            "ref": "a324a9d3b4636b0e1f1d6c1048442ae1624c3562",
+            "version": "2.0.3",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -821,8 +821,8 @@
             }
         },
         "componenta/image-processing": {
-            "ref": "12c595ca5bae28a864279c6ca2bfc60adf9aae56",
-            "version": "1.2.0",
+            "ref": "f6ba82838bd44e37cdd45bcc2720efdfb71a1ce8",
+            "version": "1.2.1",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1258,7 +1258,7 @@
             }
         },
         "componenta/validation-app": {
-            "ref": "08b0e2b672732db3e2795c93c08bdea79c269cc5",
+            "ref": "8790b202f00c6e7b8c8a4764b58d804a72a98fa1",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
@@ -1375,6 +1375,14 @@
                 "--no-progress",
                 "--no-ansi"
             ]
+        }
+    ],
+    "integrationProjects": [
+        {
+            "project": "cqrs-app"
+        },
+        {
+            "project": "validation-app"
         }
     ]
 }

@@ -123,6 +123,8 @@ try {
         echo $name . ' ' . substr($metadata['sha'], 0, 12) . ($metadata['dirty'] ? ' (dirty snapshot)' : '') . "\n";
     }
 
+    syncIntegrationVersions($work . '/sources', $inventory, $manifests);
+
     $constraints = [];
     $add = static function (array $requirements) use (&$constraints): void {
         foreach ($requirements as $name => $constraint) {

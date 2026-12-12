@@ -77,6 +77,51 @@ final class ProcessIsolationTest extends TestCase
         self::assertFileDoesNotExist($project . '/composer.lock');
     }
 
+    public function testCheckingStaleIntegrationVersionsDoesNotRewriteTheManifest(): void
+    {
+        $base = $this->root . '/app/integration';
+        mkdir($base, 0700, true);
+        $config = $this->root . '/config';
+        mkdir($config);
+        writeJson($config . '/composer.json', ['name' => 'componenta/config']);
+        writeJson($this->root . '/sources.json', [
+            'sources' => ['componenta/config' => ['version' => '4.1.0']],
+            'integrationProjects' => [['project' => 'app']],
+        ]);
+        $path = $base . '/composer.json';
+        $manifest = [
+            'name' => 'componenta/app-integration',
+            'extra' => ['empty-config' => new stdClass()],
+            'require' => ['componenta/config' => '^4.1'],
+            'repositories' => [
+                ['packagist.org' => false],
+                ['type' => 'path', 'url' => '../../*', 'options' => [
+                    'symlink' => true, 'versions' => ['componenta/config' => '4.0.0'],
+                ]],
+            ],
+        ];
+        writeJson($path, $manifest);
+
+        $cli = [
+            PHP_BINARY, dirname(__DIR__) . '/sync-versions.php',
+            '--sources=' . $this->root, '--inventory=' . $this->root . '/sources.json',
+        ];
+        $log = $this->root . '/versions.log';
+        $check = command($cli, $this->root, $log, false);
+        self::assertNotSame(0, $check['exitCode']);
+        self::assertStringContainsString('app/integration/composer.json', $check['output']);
+        self::assertStringContainsString('componenta/config', $check['output']);
+        self::assertJsonStringEqualsJsonFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+
+        $write = command([...$cli, '--write'], $this->root, $log, false);
+        self::assertSame(0, $write['exitCode'], $write['output']);
+        $manifest['repositories'][1]['options']['versions'] = ['componenta/config' => '4.1.0'];
+        self::assertJsonStringEqualsJsonFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
+        self::assertInstanceOf(stdClass::class, json_decode(file_get_contents($path))->extra->{'empty-config'});
+        $check = command($cli, $this->root, $log, false);
+        self::assertSame(0, $check['exitCode'], $check['output']);
+    }
+
     public function testProcessKeepsMachineReadableOutputSeparateFromDiagnostics(): void
     {
         $result = command([

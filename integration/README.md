@@ -60,6 +60,19 @@ jobs:
 
 For reproducible callers, pin the workflow to a reviewed commit SHA instead of the moving main ref. The workflow uploads source/dependency locks, logs and reports even after a failed run. A local passing run does not establish that a remote GitHub Actions run has passed.
 
+## Standalone integration projects
+
+The CQRS App and Validation App projects can still run Composer on their own. Their path repositories use versions generated from `sources.json`. The source runner checks these manifests before resolving the shared graph. It reports the project, package and both versions on drift. It never writes to the input checkouts.
+
+Run these commands from Skeleton with the Componenta checkouts side by side. The first command only checks the maps. Use the second to update them, then review and commit the affected `integration/composer.json` files in their own repositories.
+
+```sh
+php integration/sync-versions.php --sources=/path/to/checkouts
+php integration/sync-versions.php --sources=/path/to/checkouts --write
+```
+
+Each entry in `integrationProjects` names a `project` with a `../../*` path repository. Its version map covers Componenta requirements of the integration project, including its development requirements, and their transitive runtime dependencies. The source version is used even when the installer has a separate `presetRelease`. To test a different compatible version, set a project-specific `versionOverrides` object keyed by package name, for example `{"componenta/clock": "2.0.0"}`. Unused overrides fail the check. Composer still enforces the declared version constraints.
+
 ## Released package integration
 
 Check all five generated projects against an exact published Skeleton version (for example 6.0.0). [Verified preset scope](../docs/preset-compatibility.md):
