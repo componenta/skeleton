@@ -10,7 +10,7 @@
     },
     "sources": {
         "componenta/app": {
-            "ref": "9e515bcb80b87748021d5d48c85d8674087becc3",
+            "ref": "470e5ff18bd47dad2572c353e8859d25374ee3cd",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
