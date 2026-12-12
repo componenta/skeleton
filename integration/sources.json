@@ -32,9 +32,8 @@
             }
         },
         "componenta/app-http": {
-            "ref": "e3e146b8fc414643c60392cca75e98cc11b1a22e",
-            "version": "4.0.0",
-            "releaseRef": "e3e146b8fc414643c60392cca75e98cc11b1a22e",
+            "ref": "41824bc97eac5b3bff8cd4801cf000aa443a214d",
+            "version": "4.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -44,7 +43,7 @@
             }
         },
         "componenta/app-roadrunner": {
-            "ref": "28615dc139bfd658926c465031e79bc0b1d24eae",
+            "ref": "4c1c512b6e3a6c079c66b76967924dbeb4e34b55",
             "version": "4.0.3",
             "test": {
                 "runner": "pest",
@@ -108,7 +107,7 @@
             }
         },
         "componenta/auth-jwt": {
-            "ref": "dc1e26a9b15b7e7dc04aceafc0cb9a96790e717a",
+            "ref": "979a16cbf9e566108b3aa58476b17f56d70c202d",
             "version": "3.0.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -136,7 +135,7 @@
             }
         },
         "componenta/auth-otp": {
-            "ref": "5b3b9a1a7843c5cf6ba667200ccf1d419373c647",
+            "ref": "e086c4be051676a176f191fe7afaa289a6d6d7ff",
             "version": "4.0.0",
             "presetRelease": {
                 "version": "3.0.0",
@@ -174,7 +173,7 @@
             }
         },
         "componenta/auth-remember-me": {
-            "ref": "2b105fc66da7f3d9b0faa4dc76f1e675338a04ce",
+            "ref": "f69198aa65d7fa2205a89289a75383933408ffcb",
             "version": "4.0.0",
             "presetRelease": {
                 "version": "3.0.0",
@@ -208,8 +207,12 @@
             }
         },
         "componenta/auth-session-database": {
-            "ref": "3fcccc9d99654ae93e7b23180588f129f631c2c4",
+            "ref": "d16877a68fdd1c8fe5f669ae5716ad9a8fbfe3f0",
             "version": "2.1.0",
+            "presetRelease": {
+                "version": "2.0.0",
+                "ref": "167676cec85137854a6d36d538e26621b98dadfe"
+            },
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -232,7 +235,7 @@
             }
         },
         "componenta/auth-token": {
-            "ref": "9d87935cc3c4eeead806c52c257dc3b876e07060",
+            "ref": "41393c09f6d1d32568d68bc6a64ffcd0ef362d5d",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
@@ -246,7 +249,7 @@
             }
         },
         "componenta/auth-totp": {
-            "ref": "84ce81423a13cb653f46b63130bd2dbf481a8607",
+            "ref": "6a3824a10f0c307cb273086f6d976aa5f6e73258",
             "version": "3.1.0",
             "test": {
                 "runner": "phpunit",
@@ -256,7 +259,7 @@
             }
         },
         "componenta/auth-webauthn": {
-            "ref": "9fe567b48b26ec21b33e15d65eb031d536d9556e",
+            "ref": "6bb8f46f95765c2693653571fffd1d0ca59afc07",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
@@ -276,7 +279,7 @@
             }
         },
         "componenta/byte": {
-            "ref": "4cc78fbaa348f49252de591761c7a422388343d3",
+            "ref": "ba72a42b9326f7802fe3585f61a573f1a91fcd49",
             "version": "2.0.1",
             "test": {
                 "runner": "pest",
@@ -434,6 +437,16 @@
                 "args": [
                     "--configuration=phpunit.xml.dist",
                     "--compact"
+                ]
+            }
+        },
+        "componenta/database-stdlib": {
+            "ref": "17ea78ca34fdc25677f91a926bec3eb89af16e89",
+            "version": "1.0.0",
+            "test": {
+                "runner": "phpunit",
+                "args": [
+                    "--configuration=phpunit.xml.dist"
                 ]
             }
         },
@@ -1326,6 +1339,7 @@
             "componenta/auth-magic-link",
             "componenta/auth-otp",
             "componenta/auth-remember-me",
+            "componenta/auth-session-database",
             "componenta/auth-session-http",
             "componenta/cqrs-policy"
         ],
