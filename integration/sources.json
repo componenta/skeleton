@@ -10,7 +10,7 @@
     },
     "sources": {
         "componenta/app": {
-            "ref": "cb9e7f412815ff08136498ed0e77f5abf294904f",
+            "ref": "9e515bcb80b87748021d5d48c85d8674087becc3",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
@@ -430,7 +430,7 @@
             }
         },
         "componenta/cycle-app": {
-            "ref": "30afe30f192ac58dc14166c2ab9491d3edba6a6d",
+            "ref": "73b3c51ba953b25a684fc26baab17b643f335075",
             "version": "3.1.0",
             "test": {
                 "runner": "pest",
@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "6708deec55c07556b401848f11a0123bbb15a2d5",
+            "ref": "4bc0ee3a0f516a6d8f00b766a5478f6b1ec65be4",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
