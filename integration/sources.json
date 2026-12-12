@@ -1129,7 +1129,7 @@
             }
         },
         "componenta/router": {
-            "ref": "9a432a4af7a9809c7f1802a36ccacef1f96dd94f",
+            "ref": "8335abbfad8cb307aa28db34bc90a97c91a16f2a",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
@@ -1140,7 +1140,7 @@
             }
         },
         "componenta/router-app": {
-            "ref": "d46cf3790d0fa53ce34d50ca31de3353448460dd",
+            "ref": "7901160304126837eeed45e93d6490fa9904b780",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
