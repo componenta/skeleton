@@ -342,7 +342,7 @@
             }
         },
         "componenta/cqrs": {
-            "ref": "332327ac97d38abb450ea6d3e4121bcd550542d4",
+            "ref": "972fd4122e56cc5c7e71e56eaa5961770c5852e8",
             "version": "5.0.1",
             "test": {
                 "runner": "pest",
