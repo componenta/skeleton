@@ -100,7 +100,7 @@ final class SkeletonBuildProvider extends \Componenta\Config\ConfigProvider
     {
         return ['skeleton.test_builder' => static function (ContainerValue $container): ApplicationBuilderInterface {
             ++self::$creations;
-            $paths = $container->get(PathResolverInterface::class, PathResolverInterface::class);
+            $paths = $container->service(PathResolverInterface::class);
             return new class($paths) implements ApplicationBuilderInterface {
                 public function __construct(private PathResolverInterface $paths) {}
                 public function build(BuildContext $build): void { $build->write('fixture.bootstrap', ['value' => 'built']); }
