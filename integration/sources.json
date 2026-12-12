@@ -152,6 +152,10 @@
         "componenta/auth-password": {
             "ref": "6de3a96e443ea240ca4fd3e90205405190742658",
             "version": "3.1.0",
+            "presetRelease": {
+                "version": "3.0.0",
+                "ref": "bcb7ee55ea07b96aa4067b692b2f94f55e047043"
+            },
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -804,7 +808,7 @@
             }
         },
         "componenta/image-processing": {
-            "ref": "ace21cc6ce1c786d9e2e1697c974971f81c8d6d4",
+            "ref": "1f58aeceeeb938b14812c9eaad87d4e890a79869",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
