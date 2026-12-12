@@ -74,7 +74,7 @@
             }
         },
         "componenta/auth": {
-            "ref": "c17f847767cd4e63db8c52d50c5ce7983dfe750f",
+            "ref": "1e32100c7ccb41af21fdb0026172520048703e66",
             "version": "5.0.0",
             "presetRelease": {
                 "version": "4.0.0",
@@ -108,7 +108,7 @@
             }
         },
         "componenta/auth-jwt": {
-            "ref": "3397b0ae9178dfb1f7c23b07255b2b6748ce4917",
+            "ref": "dc1e26a9b15b7e7dc04aceafc0cb9a96790e717a",
             "version": "3.0.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -208,7 +208,7 @@
             }
         },
         "componenta/auth-session-database": {
-            "ref": "9cc809b3fd6dbf49a0f3d976bfcd0a3a004af91e",
+            "ref": "3fcccc9d99654ae93e7b23180588f129f631c2c4",
             "version": "2.1.0",
             "test": {
                 "runner": "phpunit",
@@ -371,7 +371,7 @@
             }
         },
         "componenta/cqrs-policy": {
-            "ref": "1e664540e3fd04fd8d155578e4b3774629b4af06",
+            "ref": "1fd1b788dbe660d2152b7513bb528ad0524e9166",
             "version": "5.0.0",
             "presetRelease": {
                 "version": "4.1.0",
@@ -542,7 +542,7 @@
             }
         },
         "componenta/file-writer": {
-            "ref": "89fa1b95ad78a32a9b7c5e6f519b210ad2b0885d",
+            "ref": "e5c0ac073cdd4ce243f839b97446f33f42ba0bb1",
             "version": "1.0.2",
             "test": {
                 "runner": "pest",
@@ -776,7 +776,7 @@
             }
         },
         "componenta/image-compressor": {
-            "ref": "950f3ddde40c0d513860ec8631a63be742a411c8",
+            "ref": "a937400f006b0b2c833b7f3c7108bcae59ebbd6d",
             "version": "2.0.2",
             "test": {
                 "runner": "pest",
@@ -787,7 +787,7 @@
             }
         },
         "componenta/image-converter": {
-            "ref": "79694c260a5ce677bdcffdd358539287aaf2986e",
+            "ref": "727ea7ec51241b442c18556110804776414d7a35",
             "version": "2.0.2",
             "test": {
                 "runner": "pest",
@@ -808,8 +808,8 @@
             }
         },
         "componenta/image-processing": {
-            "ref": "1f58aeceeeb938b14812c9eaad87d4e890a79869",
-            "version": "1.1.0",
+            "ref": "12c595ca5bae28a864279c6ca2bfc60adf9aae56",
+            "version": "1.2.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -869,7 +869,7 @@
             }
         },
         "componenta/lock-redis": {
-            "ref": "1bb40a0d4fc7241651c9971b9b5057132767fdb1",
+            "ref": "e8e3840aaed3b9805584d867ebe3626bd267adb9",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
@@ -993,7 +993,7 @@
             }
         },
         "componenta/queue": {
-            "ref": "f29dbace8e674d6e9ada560dfed458a8e90c7794",
+            "ref": "c3ea98487c3d9926b79d6e1405db8f97d87d00c7",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1023,7 +1023,7 @@
             }
         },
         "componenta/queue-cycle": {
-            "ref": "654e1eea0ae36cf713975c6cf1e5cd997edba6f5",
+            "ref": "ae69948a5067807907c0bc9e85503562cc5ddf45",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1054,12 +1054,24 @@
             }
         },
         "componenta/rate-limiter-redis": {
-            "ref": "fe0329e99b2e12501adacdb9ca7ce6d0c849618b",
-            "version": "1.0.1",
+            "ref": "7b5e96b1958e46c76ece6f266f418706c15e8016",
+            "version": "2.0.0",
             "test": {
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml"
+                ]
+            }
+        },
+        "componenta/redis": {
+            "ref": "577091c30c50b5a1132c646fa4b2a2818e5d78e7",
+            "version": "1.0.0",
+            "test": {
+                "runner": "pest",
+                "args": [
+                    "--configuration=phpunit.xml.dist",
+                    "--exclude-group=redis-integration",
+                    "--fail-on-empty-test-suite"
                 ]
             }
         },
@@ -1324,6 +1336,12 @@
         "websocket": []
     },
     "checks": [
+        {
+            "name": "file-writer-coinstall",
+            "project": "file-writer",
+            "binary": "componenta/file-writer/integration/coinstall.php",
+            "args": []
+        },
         {
             "name": "cqrs-app-phpstan",
             "project": "cqrs-app",

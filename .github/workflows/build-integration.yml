@@ -117,6 +117,14 @@ jobs:
           AUTH_SESSION_TEST_PG_PORT: '5432'
           AUTH_SESSION_TEST_PG_USER: postgres
           AUTH_SESSION_TEST_PG_PASSWORD: postgres
+      - name: Verify the shared Redis transports and lock ownership
+        working-directory: integration/.work/source/sources/redis
+        env:
+          COMPONENTA_REDIS_TEST_PORT: '6379'
+          LOCK_REDIS_TEST_PORT: '6379'
+        run: |
+          php vendor/pestphp/pest/bin/pest --group=redis-integration --exclude-group=socket-topology --fail-on-empty-test-suite --fail-on-skipped
+          php ../lock-redis/tests/redis-integration.php
       - name: Install and build every preset from published and candidate ZIPs
         if: ${{ inputs.candidate_zips }}
         run: |

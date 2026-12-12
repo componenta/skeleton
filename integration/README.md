@@ -21,6 +21,10 @@ The source runner also installs, builds, and smoke-tests each preset with pinned
 
 The remote mode fetches public GitHub sources. A package workflow can override exactly one inventory entry with `COMPONENTA_REPOSITORY=componenta/package` and `COMPONENTA_REVISION=<commit>`. Both values are required together. The reusable workflow takes these values as `repository` and `revision` inputs. Use `repository` in an inventory entry when its GitHub repository differs from the Composer package name, as with `componenta/http-cookie`.
 
+The source graph installs the same Redis transport for Queue, Lock Redis and Rate Limiter Redis. Use an isolated Redis 7.4 instance. Set `COMPONENTA_TEST_REDIS_PORT` for Queue and CQRS Policy and `REDIS_ENDPOINT` for Rate Limiter. The Linux workflow also runs the shared transport and lock integration tests against this instance. Their process fixtures require PCNTL.
+
+The File Writer co-installation check covers reading a prefix across atomic replacement. Windows skips the open-file replacement case because the platform can refuse the rename.
+
 The inventory pairs the Validation App tests with Validation 4. Use local mode to verify new changes to either package against the same dependency graph.
 
 Local mode copies tracked and nonignored untracked files from each named checkout. Locally deleted files stay deleted in the copy. Each snapshot records its commit, dirty file list, content digest and copied file count. Pass `--inventory=/path/to/sources.json` with `--sources` to test a different local combination. A source entry can specify its checkout directory with `directory` when it differs from the package name. The runner records the inventory digest. A dirty snapshot cannot be reproduced from its Git commit alone. Input checkouts and their installed dependencies are never changed. Source symlinks that leave a checkout are rejected.
