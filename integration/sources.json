@@ -1183,7 +1183,7 @@
             }
         },
         "componenta/skeleton": {
-            "ref": "aa0659b9c055370e0a87c6152373807cfb0628aa",
+            "ref": "3b90120bc170e5e70b6793e0d573f0348627040a",
             "version": "6.0.0",
             "test": {
                 "runner": "phpunit",
