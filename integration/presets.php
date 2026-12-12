@@ -103,36 +103,54 @@ function testInstalledPreset(
     return ['providers' => count($providers), 'generation' => $generation, 'tests' => $tests];
 }
 
-/** Install and build with the same sources already captured by the source gate. */
-function testSourcePreset(string $work, string $preset, string $inventoryFile, array $requirements, string $log): array
+function sourcePresetName(string $preset, bool $preferLowest): string
 {
-    command([PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset, $inventoryFile, '--source-only'], $work, $log);
-    $project = $work . '/presets/' . $preset . '-source-only';
+    return $preset . ($preferLowest ? '-source-only-lowest' : '-source-only');
+}
+
+/** Install and build with the same sources already captured by the source gate. */
+function testSourcePreset(
+    string $work, string $preset, string $inventoryFile, array $requirements, string $log, bool $preferLowest = false,
+): array {
+    $generator = [PHP_BINARY, __DIR__ . '/generate-preset.php', $work, $preset, $inventoryFile, '--source-only'];
+    $update = ['update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-ansi'];
+    if ($preferLowest) {
+        $generator[] = '--prefer-lowest';
+        $update[] = '--prefer-lowest';
+        $update[] = '--prefer-stable';
+    }
+    command($generator, $work, $log);
+    $presetName = sourcePresetName($preset, $preferLowest);
+    $project = $work . '/presets/' . $presetName;
     $composer = static fn (array $args, string $cwd, string $log): array => command(composerCommand(...$args), $cwd, $log);
-    $composer(['update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-ansi'], $project, $log);
+    $composer($update, $project, $log);
     $composer(['check-platform-reqs', '--no-interaction', '--no-ansi'], $project, $log);
     $manifest = readJson($project . '/composer.json');
     $lock = readJson($project . '/composer.lock');
     verifyNativeCqrsLock($lock);
+    $locked = array_column([...$lock['packages'], ...($lock['packages-dev'] ?? [])], null, 'name');
     $installed = readJson($project . '/vendor/composer/installed.json')['packages'];
     $snapshots = readJson($work . '/source-lock.json')['sources'];
     $packages = [];
     foreach ($installed as $package) {
         $name = $package['name'];
-        if (!isset($snapshots[$name])) {
+        if (!str_starts_with($name, 'componenta/')) {
             continue;
         }
+        $snapshot = $snapshots[$name] ?? throw new RuntimeException('No pinned source for installed package ' . $name . '.');
         $short = substr($name, strlen('componenta/'));
         $source = realpath($work . '/sources/' . $short);
         $installation = realpath($project . '/vendor/composer/' . $package['install-path']);
         if (($package['dist']['type'] ?? null) !== 'path' || $source === false || $source !== $installation
-            || $package['version'] !== $snapshots[$name]['projectedVersion']) {
+            || $package['version'] !== $snapshot['projectedVersion']
+            || ($locked[$name]['version'] ?? null) !== $package['version']
+            || ($locked[$name]['dist']['reference'] ?? null) !== $package['dist']['reference']) {
             throw new RuntimeException('Expected an installed pinned source for ' . $name . '.');
         }
         $packages[$name] = [
             'version' => $package['version'],
-            'sha' => $snapshots[$name]['sha'],
-            'snapshotSha256' => $snapshots[$name]['snapshotSha256'],
+            'sha' => $snapshot['sha'],
+            'snapshotSha256' => $snapshot['snapshotSha256'],
         ];
     }
     foreach ($requirements as $name) {
@@ -145,6 +163,6 @@ function testSourcePreset(string $work, string $preset, string $inventoryFile, a
         'passed' => true,
         'sources' => $packages,
         'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),
-        ...testInstalledPreset($project, $manifest, $composer, $log, $work . '/logs/' . $preset . '-source-only.xml'),
+        ...testInstalledPreset($project, $manifest, $composer, $log, $work . '/logs/' . $presetName . '.xml'),
     ];
 }

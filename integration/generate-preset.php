@@ -21,8 +21,9 @@ require $workspace . '/vendor/autoload.php';
 
 $inventory = readJson($argv[3] ?? (__DIR__ . '/sources.json'));
 $sourceOnly = ($argv[4] ?? null) === '--source-only';
+$preferLowest = ($argv[5] ?? null) === '--prefer-lowest';
 $source = $workspace . '/sources/skeleton';
-$target = $workspace . '/presets/' . $preset . ($sourceOnly ? '-source-only' : '');
+$target = $workspace . '/presets/' . ($sourceOnly ? sourcePresetName($preset, $preferLowest) : $preset);
 if (file_exists($target)) {
     throw new RuntimeException('Preset target must be a new directory.');
 }

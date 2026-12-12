@@ -24,9 +24,9 @@ try {
     if (PHP_VERSION_ID < 80513) {
         throw new RuntimeException('PHP 8.5.13 or newer is required.');
     }
-    $options = getopt('', ['sources:', 'inventory:', 'work:', 'help']);
+    $options = getopt('', ['sources:', 'inventory:', 'work:', 'source-presets-lowest', 'help']);
     if (isset($options['help'])) {
-        echo "Usage: php integration/run.php [--sources=/absolute/path/to/repos [--inventory=/path/to/sources.json]] [--work=/new/workspace]\n";
+        echo "Usage: php integration/run.php [--sources=/absolute/path/to/repos [--inventory=/path/to/sources.json]] [--work=/new/workspace] [--source-presets-lowest]\n";
         exit(0);
     }
     $local = isset($options['sources']) ? realpath($options['sources']) : null;
@@ -295,21 +295,32 @@ try {
         echo $preset . ': ' . json_encode($report['presets'][$preset], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
         writeJson($work . '/report.json', $report);
     }
-    $report['sourceOnlyPresets'] = [];
-    foreach ($inventory['sourceOnlyPresets'] ?? [] as $preset => $requirements) {
-        $log = $work . '/logs/' . $preset . '-source-only.log';
-        echo 'Building the ' . $preset . " preset with source candidates...\n";
-        try {
-            $report['sourceOnlyPresets'][$preset] = testSourcePreset($work, $preset, $inventoryFile, $requirements, $log);
-        } catch (Throwable $error) {
-            $report['sourceOnlyPresets'][$preset] = ['passed' => false, 'error' => $error->getMessage()];
+    $sourcePresetModes = ['sourceOnlyPresets' => false];
+    if (isset($options['source-presets-lowest'])) {
+        $sourcePresetModes['sourceOnlyLowestPresets'] = true;
+    }
+    $sourcePresetsPassed = true;
+    foreach ($sourcePresetModes as $reportKey => $preferLowest) {
+        $report[$reportKey] = [];
+        foreach ($inventory['sourceOnlyPresets'] ?? [] as $preset => $requirements) {
+            $name = sourcePresetName($preset, $preferLowest);
+            $log = $work . '/logs/' . $name . '.log';
+            echo 'Building ' . $name . " with source candidates...\n";
+            try {
+                $report[$reportKey][$preset] = testSourcePreset($work, $preset, $inventoryFile, $requirements, $log, $preferLowest);
+                echo $name . ": passed\n";
+            } catch (Throwable $error) {
+                $report[$reportKey][$preset] = ['passed' => false, 'error' => $error->getMessage()];
+                $sourcePresetsPassed = false;
+                echo $name . ': failed. ' . $error->getMessage() . "\n";
+            }
+            writeJson($work . '/report.json', $report);
         }
-        writeJson($work . '/report.json', $report);
     }
     $allPassed = array_all($report['suites'], static fn (array $suite): bool => $suite['passed'])
         && array_all($report['checks'], static fn (array $check): bool => $check['passed'])
         && array_all($report['presets'], static fn (array $preset): bool => $preset['passed'])
-        && array_all($report['sourceOnlyPresets'], static fn (array $preset): bool => $preset['passed']);
+        && $sourcePresetsPassed;
     $report['status'] = $allPassed ? 'passed' : 'failed';
     $report['finishedAt'] = gmdate(DATE_ATOM);
     writeJson($work . '/report.json', $report);

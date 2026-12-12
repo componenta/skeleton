@@ -94,11 +94,15 @@ jobs:
         run: >-
           php -r '(new PDO("pgsql:host=127.0.0.1;port=5432;dbname=postgres", "postgres", "postgres"))->exec("CREATE DATABASE queue_test");'
       - name: Resolve sources and run integration suites
-        run: php integration/run.php --work="$GITHUB_WORKSPACE/integration/.work/source"
+        run: >-
+          php integration/run.php --work="$GITHUB_WORKSPACE/integration/.work/source"
+          ${{ github.event_name == 'workflow_dispatch' && github.repository == 'componenta/skeleton' && '--source-presets-lowest' || '' }}
         env:
           COMPONENTA_REPOSITORY: ${{ inputs.repository || github.repository }}
           COMPONENTA_REVISION: ${{ inputs.revision || github.sha }}
           COMPONENTA_TEST_REDIS_PORT: '6379'
+          REDIS_ENDPOINT: '127.0.0.1:6379'
+          REDIS_TEST_ADMIN: '1'
           QUEUE_TEST_DSN: pgsql:host=127.0.0.1;port=5432;dbname=queue_test;connect_timeout=5
           QUEUE_TEST_USER: postgres
           QUEUE_TEST_PASSWORD: postgres
