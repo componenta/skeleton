@@ -331,7 +331,7 @@
             }
         },
         "componenta/config": {
-            "ref": "6c6571252d5f23a93b3d1d1e0c10fd78ca76706a",
+            "ref": "5509dfb66003f62839bd5129662c5a412ca92134",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "4bc0ee3a0f516a6d8f00b766a5478f6b1ec65be4",
+            "ref": "87a14b507cd3ce363f6bb32248a3473b213854e5",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
