@@ -135,7 +135,7 @@
             }
         },
         "componenta/auth-otp": {
-            "ref": "7a385f224c40228b4407ba002d83ab588d494f61",
+            "ref": "9d1fa18827400607789caacecfb2f597652145b2",
             "version": "4.0.1",
             "presetRelease": {
                 "version": "3.0.0",
@@ -163,7 +163,7 @@
             }
         },
         "componenta/auth-recovery-code": {
-            "ref": "8689dfa5b5734301374ac5e00f0d353a744b42eb",
+            "ref": "ee9956b7160763c6812d9956a65adaf34e4a3681",
             "version": "3.1.0",
             "test": {
                 "runner": "phpunit",
@@ -207,7 +207,7 @@
             }
         },
         "componenta/auth-session-database": {
-            "ref": "16fb77551ccc09f14bc21762a5850623f480b3b8",
+            "ref": "8f1488182a3b11b5568d53037db2516506e01eb4",
             "version": "2.1.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -441,7 +441,7 @@
             }
         },
         "componenta/database-stdlib": {
-            "ref": "96d5c7b9dc89db544f0c87d760b52dbef7ed3353",
+            "ref": "ab8145c13ab5eb0efbfeddef3d98c3582ede6d74",
             "version": "1.0.0",
             "test": {
                 "runner": "phpunit",
