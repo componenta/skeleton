@@ -1248,7 +1248,7 @@
             }
         },
         "componenta/validation": {
-            "ref": "09d7d9493228d4003f21d9ff6e19e522997dff60",
+            "ref": "1555b2b8956490abf432809bf6335a45e27944dd",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
