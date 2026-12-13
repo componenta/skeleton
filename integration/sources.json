@@ -331,7 +331,7 @@
             }
         },
         "componenta/config": {
-            "ref": "5509dfb66003f62839bd5129662c5a412ca92134",
+            "ref": "2b174128902ad780231690570dcc89e6692d241b",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
@@ -607,7 +607,7 @@
             }
         },
         "componenta/http-cache": {
-            "ref": "bf3e13847a7e50278ecdba192461c786ff3eb9e9",
+            "ref": "957566a4e32fb144e05904a7ec4072ddd235806b",
             "version": "2.0.1",
             "test": {
                 "runner": "phpunit",
