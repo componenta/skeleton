@@ -331,7 +331,7 @@
             }
         },
         "componenta/config": {
-            "ref": "2b174128902ad780231690570dcc89e6692d241b",
+            "ref": "edefd77dab80bec435a210d17ee1544354ea0286",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
@@ -565,7 +565,7 @@
             }
         },
         "componenta/filter": {
-            "ref": "3903bd555d6dda9be34dcc10a7c1f20d570d2048",
+            "ref": "896a387ad62d51e802b0ddf521ad91591052464a",
             "version": "3.0.2",
             "test": {
                 "runner": "pest",
@@ -585,7 +585,7 @@
             }
         },
         "componenta/http": {
-            "ref": "b2f373114fe45e82d38ac882b0fa021239582112",
+            "ref": "d4706875396bdea2462aa4efa1a458c0ec1a3f89",
             "version": "2.2.0",
             "test": {
                 "runner": "phpunit",
