@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "ff5b2e85e59b13acf62d9385d07b19e2c34e8a6f",
+            "ref": "81e39aa1d450113b37f0cdda3de0dabe380a28a6",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
@@ -1249,7 +1249,7 @@
             }
         },
         "componenta/validation": {
-            "ref": "1555b2b8956490abf432809bf6335a45e27944dd",
+            "ref": "bc77f847d2c2c7159619982494f3ac19d3bdaa18",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
