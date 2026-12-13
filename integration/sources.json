@@ -107,7 +107,7 @@
             }
         },
         "componenta/auth-jwt": {
-            "ref": "804087905cb3d8bd291cf4bac0a76880da1e12ec",
+            "ref": "aecfb904ba9d56043a45026c34c9b56956ac5c8a",
             "version": "3.0.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -187,7 +187,7 @@
             }
         },
         "componenta/auth-session": {
-            "ref": "85c3df8df6181b754cb72eea7328f02cabf5afbb",
+            "ref": "923e6c707b8e782abbe99c96bea28728d3ba0b34",
             "version": "2.1.0",
             "test": {
                 "runner": "phpunit",
@@ -235,7 +235,7 @@
             }
         },
         "componenta/auth-token": {
-            "ref": "8d4f98264e799c0e4fb58834a0dcf3f7c17f892a",
+            "ref": "e03784c21e54c9b3db82d66c7ce22228a89f6770",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
@@ -259,7 +259,7 @@
             }
         },
         "componenta/auth-webauthn": {
-            "ref": "4804a49337ca97adf81c68f55a5cc441c61237ca",
+            "ref": "96733a64c334de8bb7ec41c8cc8930f12a7cc79a",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
@@ -565,7 +565,7 @@
             }
         },
         "componenta/filter": {
-            "ref": "eb1b563ce7d9c8a633b17bd49029e51fcc934d5c",
+            "ref": "32186bb4a3e9f66dbb12c79aeb08e687d5ca4c4d",
             "version": "3.0.2",
             "test": {
                 "runner": "pest",
@@ -1045,8 +1045,8 @@
             }
         },
         "componenta/random-token": {
-            "ref": "72b05e75471e7aac52d16077455551a61a36af96",
-            "version": "1.0.0",
+            "ref": "0e0f46885e296eeb9114138836d880494b5fa86a",
+            "version": "1.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1066,7 +1066,7 @@
             }
         },
         "componenta/rate-limiter-redis": {
-            "ref": "7b5e96b1958e46c76ece6f266f418706c15e8016",
+            "ref": "1708160de7cd2a7b41cdf642d345bbe327f5bdea",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
