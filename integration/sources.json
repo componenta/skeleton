@@ -87,7 +87,7 @@
             }
         },
         "componenta/auth-app": {
-            "ref": "049ade6e60c018be71612b6b6d7efeb4ed767203",
+            "ref": "d111efe4e1fad0330670c9a60a2c5d5585bda0bf",
             "version": "3.1.0",
             "test": {
                 "runner": "pest",
@@ -197,7 +197,7 @@
             }
         },
         "componenta/auth-session-app": {
-            "ref": "6c79a56c02f68e22d4d32f71e16959d95123286f",
+            "ref": "320f0023e8ff84d082e75a584785e1cea9588923",
             "version": "2.0.1",
             "test": {
                 "runner": "phpunit",
@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "87a14b507cd3ce363f6bb32248a3473b213854e5",
+            "ref": "e29645546619e7c13547279f413e962fbe305df4",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
