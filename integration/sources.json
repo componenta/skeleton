@@ -975,8 +975,8 @@
             }
         },
         "componenta/pipeline": {
-            "ref": "4505138e91e1fbb7adb545bac6b9e580a35f9b78",
-            "version": "1.1.2",
+            "ref": "dd33f1298d3484bf2186a8c9ae4991989ac1ccf2",
+            "version": "1.1.3",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1130,7 +1130,7 @@
             }
         },
         "componenta/router": {
-            "ref": "8335abbfad8cb307aa28db34bc90a97c91a16f2a",
+            "ref": "2010a2dc156e0f85d58b69929744fa7ec185de6c",
             "version": "4.1.0",
             "test": {
                 "runner": "pest",
