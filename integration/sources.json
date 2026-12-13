@@ -279,7 +279,7 @@
             }
         },
         "componenta/byte": {
-            "ref": "7138e12ea3bb24e09b842f3c5ec09f2272976fef",
+            "ref": "165546151e5160b9e2cbd4aa8fddbd90be7df81c",
             "version": "2.0.1",
             "test": {
                 "runner": "pest",
@@ -353,7 +353,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "b7890a6c626d4e7c84c650a26b907201b34a82c5",
+            "ref": "de7b7c1b8ccf2e5e09f6ab2cf26c596aa3968522",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "3df90858512275383d1cf2843d8f89ef1d024a7f",
+            "ref": "ff5b2e85e59b13acf62d9385d07b19e2c34e8a6f",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
@@ -555,7 +555,7 @@
             }
         },
         "componenta/file-writer": {
-            "ref": "e5c0ac073cdd4ce243f839b97446f33f42ba0bb1",
+            "ref": "535592b030b1c9f8dfe913d5b80552b4b91e726d",
             "version": "1.0.2",
             "test": {
                 "runner": "pest",
@@ -565,7 +565,7 @@
             }
         },
         "componenta/filter": {
-            "ref": "32186bb4a3e9f66dbb12c79aeb08e687d5ca4c4d",
+            "ref": "3903bd555d6dda9be34dcc10a7c1f20d570d2048",
             "version": "3.0.2",
             "test": {
                 "runner": "pest",
@@ -575,7 +575,7 @@
             }
         },
         "componenta/gd-image-processor": {
-            "ref": "5580690baef6e1380b53a1a10fb18a02d35e8d7a",
+            "ref": "5582f5f89d6f648d583dbddd2bc6026cf38ae350",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -882,7 +882,7 @@
             }
         },
         "componenta/lock-redis": {
-            "ref": "e8e3840aaed3b9805584d867ebe3626bd267adb9",
+            "ref": "a4e0f0ae9a97b430535d571086e003224bcc4485",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
@@ -923,7 +923,7 @@
             }
         },
         "componenta/number": {
-            "ref": "dd4d4d7842329638f9c18e61707c84e737751858",
+            "ref": "3b8e2d40439e9997132cd344b2a73285f0f9e0a9",
             "version": "1.2.0",
             "test": {
                 "runner": "pest",
@@ -1005,7 +1005,7 @@
             }
         },
         "componenta/queue": {
-            "ref": "40e621df44ffdb8bb202110bb0efb5f58ecb59d7",
+            "ref": "215c852c4bb5af631419f2f0995ef175a0ca49b1",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1066,7 +1066,7 @@
             }
         },
         "componenta/rate-limiter-redis": {
-            "ref": "1708160de7cd2a7b41cdf642d345bbe327f5bdea",
+            "ref": "0f00125d4817707bdf4b8bbfd37d4dac0f7fdb57",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
@@ -1088,15 +1088,16 @@
             }
         },
         "componenta/reflection": {
-            "ref": "6016297f85764763457489d81b51132a1c986002",
-            "version": "3.1.0",
+            "ref": "f63e18273f05410700b20c39e54db10c49bba209",
+            "version": "3.1.1",
             "test": {
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml",
                     "--compact"
                 ]
-            }
+            },
+            "releaseRef": "7256a91cec10b2d215046fc365fcd760646e596f"
         },
         "componenta/resource-stream-reader": {
             "ref": "cbc194e1835ebbd27543b27f6b665396fa636bae",
@@ -1109,7 +1110,7 @@
             }
         },
         "componenta/resource-stream-writer": {
-            "ref": "26ac81af0beb15dc3de914cf0bd6f9780214217d",
+            "ref": "02fb20fd89888d9be72239afe244cdbe27964c59",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1183,7 +1184,7 @@
             }
         },
         "componenta/skeleton": {
-            "ref": "2a2a36d876f9ab1857c748f225901165f48e9fde",
+            "ref": "2ac2d81c6fe38e7034bbf58dbb7785033b81390c",
             "version": "6.0.0",
             "test": {
                 "runner": "phpunit",
@@ -1207,7 +1208,7 @@
             }
         },
         "componenta/stream-writer": {
-            "ref": "413e72a8dba3d2242a5b4e1c3cf784cfc58662da",
+            "ref": "a7aeb01c14bdabc367400a0deb2eda320789e89d",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1258,7 +1259,7 @@
             }
         },
         "componenta/validation-app": {
-            "ref": "ef125049dae4669ead0b079b354d531b07452d8c",
+            "ref": "55cc0954cdb128fa0a2ed7a8a6fdc5e5a7fd5823",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
