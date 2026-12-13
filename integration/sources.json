@@ -789,7 +789,7 @@
             }
         },
         "componenta/image-compressor": {
-            "ref": "e2576af69266e7796a7ed42280243327663049a1",
+            "ref": "5c03fe95c38698f9dd745eca95b549d60601751f",
             "version": "2.0.3",
             "test": {
                 "runner": "pest",
@@ -800,7 +800,7 @@
             }
         },
         "componenta/image-converter": {
-            "ref": "a324a9d3b4636b0e1f1d6c1048442ae1624c3562",
+            "ref": "e5d02d77398b5f44bf239c73ef6b7477460ea76b",
             "version": "2.0.3",
             "test": {
                 "runner": "pest",
@@ -821,8 +821,8 @@
             }
         },
         "componenta/image-processing": {
-            "ref": "f6ba82838bd44e37cdd45bcc2720efdfb71a1ce8",
-            "version": "1.2.1",
+            "ref": "86985347d5a48cf9a6ef5d460448455d15b59b3a",
+            "version": "1.3.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1005,7 +1005,7 @@
             }
         },
         "componenta/queue": {
-            "ref": "c3ea98487c3d9926b79d6e1405db8f97d87d00c7",
+            "ref": "40e621df44ffdb8bb202110bb0efb5f58ecb59d7",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1035,7 +1035,7 @@
             }
         },
         "componenta/queue-cycle": {
-            "ref": "ae69948a5067807907c0bc9e85503562cc5ddf45",
+            "ref": "65d27e3492eb00e9dd03e038114166e6c9744389",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1076,7 +1076,7 @@
             }
         },
         "componenta/redis": {
-            "ref": "577091c30c50b5a1132c646fa4b2a2818e5d78e7",
+            "ref": "4f0c9395fda6cee4350c021c65e17c5da55488e4",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
