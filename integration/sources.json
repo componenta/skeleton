@@ -107,7 +107,7 @@
             }
         },
         "componenta/auth-jwt": {
-            "ref": "e5f63786502247c9fde0b91abd24c68daddba867",
+            "ref": "804087905cb3d8bd291cf4bac0a76880da1e12ec",
             "version": "3.0.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -135,7 +135,7 @@
             }
         },
         "componenta/auth-otp": {
-            "ref": "9d1fa18827400607789caacecfb2f597652145b2",
+            "ref": "707b87af2e28cc8e460b03360d29c09bfb853284",
             "version": "4.0.1",
             "presetRelease": {
                 "version": "3.0.0",
@@ -163,7 +163,7 @@
             }
         },
         "componenta/auth-recovery-code": {
-            "ref": "ee9956b7160763c6812d9956a65adaf34e4a3681",
+            "ref": "382cf1acee3bb29235d591e938606c90220069fd",
             "version": "3.1.0",
             "test": {
                 "runner": "phpunit",
@@ -173,7 +173,7 @@
             }
         },
         "componenta/auth-remember-me": {
-            "ref": "953b497fb9005d392db40e91f1b5d4dffe813b21",
+            "ref": "d8c2f7b947810bded68eda2b9dd332958f1e1146",
             "version": "4.0.0",
             "presetRelease": {
                 "version": "3.0.0",
@@ -207,7 +207,7 @@
             }
         },
         "componenta/auth-session-database": {
-            "ref": "8f1488182a3b11b5568d53037db2516506e01eb4",
+            "ref": "8455d55ac60820c8b2b21dec36d2b4d390b76199",
             "version": "2.1.0",
             "presetRelease": {
                 "version": "2.0.0",
@@ -235,7 +235,7 @@
             }
         },
         "componenta/auth-token": {
-            "ref": "cb583ec30bfecc19db0297d549a2bdeb765c5da5",
+            "ref": "8d4f98264e799c0e4fb58834a0dcf3f7c17f892a",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
@@ -249,7 +249,7 @@
             }
         },
         "componenta/auth-totp": {
-            "ref": "07e661dc539082c9078de614e692162e07693fc3",
+            "ref": "a1899e0cf6b3a219ff551af13f4a49ed3dbc336e",
             "version": "3.1.0",
             "test": {
                 "runner": "phpunit",
@@ -259,7 +259,7 @@
             }
         },
         "componenta/auth-webauthn": {
-            "ref": "00171550fd011c78c43f19fcb346d5f5af513889",
+            "ref": "4804a49337ca97adf81c68f55a5cc441c61237ca",
             "version": "4.0.0",
             "test": {
                 "runner": "phpunit",
@@ -440,8 +440,8 @@
                 ]
             }
         },
-        "componenta/database-stdlib": {
-            "ref": "ab8145c13ab5eb0efbfeddef3d98c3582ede6d74",
+        "componenta/cycle-database": {
+            "ref": "f9a4ffed07e0a94a899234ab134545209f56e9bb",
             "version": "1.0.0",
             "test": {
                 "runner": "phpunit",
