@@ -461,7 +461,7 @@
             }
         },
         "componenta/di": {
-            "ref": "81e39aa1d450113b37f0cdda3de0dabe380a28a6",
+            "ref": "cc918d980bd2ec396995273a524dcaebf61ab68e",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
@@ -1088,7 +1088,7 @@
             }
         },
         "componenta/reflection": {
-            "ref": "f63e18273f05410700b20c39e54db10c49bba209",
+            "ref": "038800c372bfb09cd7615cdd72eceff971894b0f",
             "version": "3.1.1",
             "test": {
                 "runner": "pest",
