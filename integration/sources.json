@@ -301,7 +301,7 @@
         },
         "componenta/class-finder": {
             "ref": "c4fa849e247fea3b9632ccdd146269ead010cd0a",
-            "version": "2.3.0",
+            "version": "2.4.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -353,7 +353,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "909602b9ce2e28195a5dd99a2fcf29bdc7dbd7b0",
+            "ref": "4f3b62aa12f45cfff9cd52a2675f615bcd76277b",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
@@ -421,7 +421,7 @@
         },
         "componenta/cycle": {
             "ref": "3b75973a096874a1013759fb330abe9cdbde82dd",
-            "version": "2.0.0",
+            "version": "2.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -473,12 +473,12 @@
             }
         },
         "componenta/duration": {
-            "ref": "bed7a84ca18dc2156000e34dca08ba9d28be4176",
+            "ref": "cd89bbee3b91ff225c25b5f60e01b1248a96e984",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
                 "args": [
-                    "tests"
+                    "--configuration=phpunit.xml.dist"
                 ]
             }
         },
@@ -514,7 +514,7 @@
             }
         },
         "componenta/error-renderer-ignition": {
-            "ref": "86cf41f0cbf02d77ecd55267ef069e1cb2354146",
+            "ref": "d4c4827dfd7e3758e0f6e10fd90613de66833139",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -525,7 +525,7 @@
             }
         },
         "componenta/event": {
-            "ref": "119ee9250112a9284e829cee3584eae1368de983",
+            "ref": "d3b0272c3aa031dfcadb2d94cebbe6ddd2049eda",
             "version": "1.0.1",
             "test": {
                 "runner": "pest",
@@ -667,7 +667,7 @@
             }
         },
         "componenta/http-paginate-interceptor": {
-            "ref": "8e185b65b7f457732203359309ada98835dc1553",
+            "ref": "26567afc47f5760053430354a3f43288b1bf3344",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -677,18 +677,18 @@
             }
         },
         "componenta/http-pagination": {
-            "ref": "54704d43424fc866f185453e3ac68af13bdced5e",
+            "ref": "3a3d0840d3a59c54488ac1c4e464af1b3793da13",
             "version": "1.0.1",
             "test": {
                 "runner": "pest",
                 "args": [
-                    "tests"
+                    "--configuration=phpunit.xml.dist"
                 ]
             }
         },
         "componenta/http-psr": {
             "ref": "21ddc79b5edf81f92d942ebd5cef576d0c735446",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -698,7 +698,7 @@
             }
         },
         "componenta/http-psr-diactoros": {
-            "ref": "v1.2.0",
+            "ref": "936fe33253b1472187b6a8a49cf7bfb8f5735adb",
             "version": "1.2.0",
             "test": {
                 "runner": "phpunit",
@@ -710,7 +710,7 @@
             }
         },
         "componenta/http-psr-guzzle": {
-            "ref": "v2.0.0",
+            "ref": "443b843c20539f0a8d9e99dc343affa7cca7ee3c",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -734,7 +734,7 @@
             }
         },
         "componenta/http-psr-slim": {
-            "ref": "v2.0.0",
+            "ref": "f51bae74e374bb23bae198dccd6eef56cc0ffb42",
             "version": "2.0.0",
             "test": {
                 "runner": "phpunit",
@@ -746,7 +746,7 @@
             }
         },
         "componenta/http-respond-interceptor": {
-            "ref": "560619fd535fa88946dc2ca92b71015440cf1786",
+            "ref": "cea57f9031bb19c3307803677d2f6f51f77a949c",
             "version": "2.1.0",
             "test": {
                 "runner": "pest",
@@ -757,7 +757,7 @@
         },
         "componenta/http-responder": {
             "ref": "e88386ac0a7cdec511c1432df33cb80b70035a23",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -841,7 +841,7 @@
             }
         },
         "componenta/interceptor-app": {
-            "ref": "v4.0.0",
+            "ref": "48ab992061f08e2fdbebac29b6b0d3677dfc57bc",
             "version": "4.0.0",
             "test": {
                 "runner": "pest",
@@ -913,7 +913,7 @@
         },
         "componenta/mimetype-detector": {
             "ref": "71d4f5aca56eb7cb21bba575dfe2aa6d6bde2982",
-            "version": "3.0.0",
+            "version": "3.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1016,7 +1016,7 @@
         },
         "componenta/queue-app": {
             "ref": "a60b674948023d920bcaff58233f49c061e732db",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1076,7 +1076,7 @@
             }
         },
         "componenta/redis": {
-            "ref": "4f0c9395fda6cee4350c021c65e17c5da55488e4",
+            "ref": "54d4bc2b6a64140afaec04ff4ed1cb890c1948e5",
             "version": "1.0.0",
             "test": {
                 "runner": "pest",
@@ -1161,7 +1161,7 @@
             }
         },
         "componenta/serialize-interceptor": {
-            "ref": "46ee99f549b51f5a85388bffcbbe14f69f5b14aa",
+            "ref": "459630d0339c0743fecb1d31e99c5f828437a504",
             "version": "2.0.0",
             "test": {
                 "runner": "pest",
@@ -1183,8 +1183,8 @@
             }
         },
         "componenta/skeleton": {
-            "ref": "da0e8ce614a50f454aa61790499d73d6e86cf895",
-            "version": "6.0.0",
+            "ref": "983db8be4164f95eda59131ec4499058850af314",
+            "version": "6.1.0",
             "test": {
                 "runner": "phpunit",
                 "args": [
@@ -1258,7 +1258,7 @@
             }
         },
         "componenta/validation-app": {
-            "ref": "c6b25d46aa49895a0c03a1941c4382a97552cced",
+            "ref": "c9200a1c0f561384c6de42bf3cefb15481ee9d1e",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
