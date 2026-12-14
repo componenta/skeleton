@@ -4,21 +4,25 @@ inputs:
   packages:
     description: Space-separated Componenta package names without the vendor prefix
     required: true
+  package-commit:
+    description: Optional full commit SHA for a single package with its inventory version
+    default: ''
   manifest:
     description: Path to the disposable Composer manifest relative to the workspace
     default: composer.json
 runs:
   using: composite
   steps:
-    - name: Configure source ZIPs for the unification branch
+    - name: Configure source ZIPs for dev
       if: >-
-        github.ref == 'refs/heads/refactor/shared-contracts-20261212' ||
-        github.head_ref == 'refactor/shared-contracts-20261212' ||
-        github.base_ref == 'refactor/shared-contracts-20261212'
+        github.ref == 'refs/heads/dev' ||
+        github.head_ref == 'dev' ||
+        github.base_ref == 'dev'
       shell: bash
       env:
         SOURCE_PACKAGES: ${{ inputs.packages }}
+        SOURCE_COMMIT: ${{ inputs.package-commit }}
         SOURCE_MANIFEST: ${{ inputs.manifest }}
       run: |
         cd "$GITHUB_WORKSPACE"
-        php "$GITHUB_ACTION_PATH/prepare.php" "$SOURCE_MANIFEST" "$SOURCE_PACKAGES"
+        php "$GITHUB_ACTION_PATH/prepare.php" "$SOURCE_MANIFEST" "$SOURCE_PACKAGES" "$SOURCE_COMMIT"
