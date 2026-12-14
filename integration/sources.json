@@ -353,7 +353,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "b433d5f6b5f79055addbef256eae21825cfddc31",
+            "ref": "909602b9ce2e28195a5dd99a2fcf29bdc7dbd7b0",
             "version": "6.0.1",
             "test": {
                 "runner": "pest",
@@ -1258,7 +1258,7 @@
             }
         },
         "componenta/validation-app": {
-            "ref": "f17a584e1c2f41d0fa5aee2a35d305a5b2c2a832",
+            "ref": "c6b25d46aa49895a0c03a1941c4382a97552cced",
             "version": "4.1.0",
             "test": {
                 "runner": "phpunit",
