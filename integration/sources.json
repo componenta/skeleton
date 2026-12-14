@@ -1089,15 +1089,14 @@
         },
         "componenta/reflection": {
             "ref": "038800c372bfb09cd7615cdd72eceff971894b0f",
-            "version": "3.1.1",
+            "version": "3.1.2",
             "test": {
                 "runner": "pest",
                 "args": [
                     "--configuration=phpunit.xml",
                     "--compact"
                 ]
-            },
-            "releaseRef": "7256a91cec10b2d215046fc365fcd760646e596f"
+            }
         },
         "componenta/resource-stream-reader": {
             "ref": "cbc194e1835ebbd27543b27f6b665396fa636bae",
