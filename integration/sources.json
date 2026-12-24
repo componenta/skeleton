@@ -519,7 +519,7 @@
             }
         },
         "componenta/file-writer": {
-            "ref": "ec1c15828900e00bb11e2f8fa5ba303971628f3e",
+            "ref": "208ace59ed6bb24f909667dcb8533df65c658a72",
             "version": "1.0.2",
             "test": {
                 "runner": "pest",
@@ -969,7 +969,7 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "0da22d89037cede689d847104018cdd9641949c2",
+            "ref": "9f2436084087e0237653b95625b28022614d12c1",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
