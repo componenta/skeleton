@@ -342,7 +342,7 @@
             }
         },
         "componenta/cqrs-policy": {
-            "ref": "664bb3d52fb40765b2c6e5c32e21252cb88964ee",
+            "ref": "48f8feed64c9c1a094150e072e332f680d8cfd54",
             "version": "5.0.0",
             "test": {
                 "runner": "pest",
@@ -353,7 +353,7 @@
             }
         },
         "componenta/cqrs-queue": {
-            "ref": "5b34176b9988831531f6941074cc78410b1d7824",
+            "ref": "58576e564e01a1b85423cb15de057fdf990b450c",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -373,7 +373,7 @@
             }
         },
         "componenta/cqrs-transaction-cycle": {
-            "ref": "ac31dba11ec979f13c7de229ba3d7ec76c285917",
+            "ref": "009246055ed0da062b059d179ba9ab6d360c5ac3",
             "version": "3.1.1",
             "test": {
                 "runner": "pest",
@@ -969,7 +969,7 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "7f506d785fea2a140888a5f56c0e0a5664febb22",
+            "ref": "1f2c78598916ae3aee7b8b5a3c21b5ed05386474",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
