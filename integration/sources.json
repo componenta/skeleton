@@ -321,7 +321,7 @@
             }
         },
         "componenta/cqrs-app": {
-            "ref": "fc4723a6c526ad49dc29c4085c073dfd35927b99",
+            "ref": "4ee4b6708bc12699c979e8c2d54b46ce559db9bb",
             "version": "6.0.2",
             "test": {
                 "runner": "pest",
@@ -1140,7 +1140,7 @@
             }
         },
         "componenta/skeleton": {
-            "ref": "4b492bb683231d3c051d745f425e64be4911c2fb",
+            "ref": "b02c1b3ac719da20f53b1cec632025dd5c24bdfd",
             "version": "6.1.2",
             "test": {
                 "runner": "phpunit",
