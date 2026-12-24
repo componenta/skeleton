@@ -1128,7 +1128,7 @@
             }
         },
         "componenta/session": {
-            "ref": "980b340f965e3a59d13d965c08b302bb5de918f0",
+            "ref": "21a0ef3640069fe8efe0babf717c53d9dae2a1cc",
             "version": "3.0.0",
             "test": {
                 "runner": "phpunit",
