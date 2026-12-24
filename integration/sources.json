@@ -1023,8 +1023,8 @@
             }
         },
         "componenta/rate-limiter-redis": {
-            "ref": "d803f04217632962bfc9e86f4e4dde538e199ce8",
-            "version": "2.0.0",
+            "ref": "7301125474fd75152901dcbd3240b458422a32a2",
+            "version": "2.0.1",
             "test": {
                 "runner": "pest",
                 "args": [
