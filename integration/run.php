@@ -162,7 +162,7 @@ try {
     foreach ($extraSuites as $suite) {
         $manifest = readJson($work . '/sources/' . $suite['project'] . '/' . $suite['directory'] . '/composer.json');
         $groups[] = stringMap($manifest['require'] ?? [], 'require');
-        if (!($suite['nativeComposer'] ?? false)) {
+        if (!$suite['nativeComposer']) {
             $groups[] = array_diff_key(stringMap($manifest['require-dev'] ?? [], 'require-dev'), $runners);
         }
     }

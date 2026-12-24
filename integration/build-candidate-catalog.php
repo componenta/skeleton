@@ -108,9 +108,9 @@ $repository = [];
 foreach ($packages as $name => $package) {
     $entry = sourceSnapshot($snapshots[$name] ?? null, $name);
     $version = jsonString($package['version'] ?? null, "$name.version");
+    verifyPlannedReleaseVersions([$name => ['version' => $version]], $inventory);
     if (isset($publishedPresets[$name])) {
         $presetRelease = $publishedPresets[$name];
-        verifyPlannedReleaseVersions([$name => ['version' => $version]], $inventory);
         $dist = jsonArray($package['dist'] ?? null, "$name.dist");
         $reference = jsonString($dist['reference'] ?? null, "$name.dist.reference");
         verifyPlannedReleaseReferences([$name => ['reference' => $reference]], $inventory);
@@ -121,7 +121,7 @@ foreach ($packages as $name => $package) {
         $repository[$name][$presetRelease['version']] = $published;
         continue;
     }
-    if (preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
+    if (!isset($inventory[$name]) || preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
         || $entry['dirty'] || $entry['projectedVersion'] !== $version
         || preg_match('/\A[a-f0-9]{40}\z/D', $entry['sha']) !== 1) {
         throw new RuntimeException('Expected a clean, pinned source for ' . $name . '.');
