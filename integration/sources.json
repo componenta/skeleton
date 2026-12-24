@@ -1247,7 +1247,7 @@
             }
         },
         "componenta/websocket-app": {
-            "ref": "7619f945eb46ffa3067759c8d7530bf6cae932fa",
+            "ref": "f553753a1f10f30ff1f24f5befc495370d728a73",
             "version": "3.0.1",
             "test": {
                 "runner": "pest",
@@ -1257,8 +1257,8 @@
             }
         },
         "componenta/websocket-server": {
-            "ref": "76ad7d0caa41eddcf62bb9cb824738dc238e5625",
-            "version": "2.0.1",
+            "ref": "88ce151e8bc0ce2d2bc9db271afaf37d9c18072a",
+            "version": "2.0.2",
             "test": {
                 "runner": "pest",
                 "args": [
