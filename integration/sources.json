@@ -310,7 +310,7 @@
             }
         },
         "componenta/cqrs": {
-            "ref": "5a365823954591138e78be36ed776c5f3db37f86",
+            "ref": "d39f66156b3ff8721a37a4f2275c0d9626a0f023",
             "version": "5.0.1",
             "test": {
                 "runner": "pest",
@@ -969,7 +969,7 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "f92a0728a4266067430b9ee64a7d257d89008817",
+            "ref": "1578533f14f1e2c8826705122618a2918518f298",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
@@ -1045,7 +1045,7 @@
             }
         },
         "componenta/reflection": {
-            "ref": "542c9e5f8c41fa0a145e1a2f4310190d83bc825b",
+            "ref": "bc08244209eb82f9467787f33ad19c16a07ff233",
             "version": "3.1.2",
             "test": {
                 "runner": "pest",
