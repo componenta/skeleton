@@ -10,6 +10,14 @@ use Composer\Package\Loader\ArrayLoader;
 use Composer\Package\Locker;
 use Composer\Script\Event;
 
+/**
+ * @phpstan-type ProjectManifest array{
+ *     require?: array<string, string>, require-dev?: array<string, string>,
+ *     scripts?: array<string, string|list<string>>, config?: array{allow-plugins?: array<string, bool>, ...},
+ *     autoload?: array<string, mixed>, autoload-dev?: array<string, mixed>,
+ *     extra?: array<string, mixed>, ...
+ * }
+ */
 final class Installer
 {
     /**
@@ -170,47 +178,47 @@ APP_DEBUG=true
 ENV;
 
     private const array PACKAGE_VERSIONS = [
-        'componenta/app' => '^6.0.0',
-        'componenta/app-console' => '^6.0.0',
-        'componenta/app-http' => '^4.0.0',
-        'componenta/auth' => '^4.0.0',
-        'componenta/auth-app' => '^3.0.0',
-        'componenta/auth-http' => '^2.0.0',
-        'componenta/auth-jwt' => '^2.0.0',
-        'componenta/auth-magic-link' => '^3.0.0',
-        'componenta/auth-otp' => '^3.0.0',
-        'componenta/auth-password' => '^3.0.0',
-        'componenta/auth-remember-me' => '^3.0.0',
-        'componenta/auth-session-app' => '^2.0.0',
-        'componenta/auth-session-database' => '^2.0.0',
-        'componenta/auth-session-http' => '^3.0.0',
-        'componenta/composer-plugin' => '^2.0.0',
-        'componenta/config' => '^4.0.0',
-        'componenta/cqrs-app' => '^6.0.0',
-        'componenta/cqrs-policy' => '^4.1.0',
-        'componenta/cqrs-transaction-cycle' => '^3.1.0',
-        'componenta/clock' => '^2.0.0',
-        'componenta/cycle-app' => '^3.0.0',
-        'componenta/di' => '^6.0.0',
-        'componenta/validation' => '^4.0.0',
-        'componenta/validation-app' => '^4.0.0',
-        'componenta/error-handler-app' => '^2.0.0',
-        'componenta/http' => '^2.0',
-        'componenta/http-body-parsing-middleware' => '^2.0',
-        'componenta/http-psr' => '^1.2.0',
-        'componenta/http-psr-nyholm' => '^2.0.0',
-        'componenta/http-psr-diactoros' => '^1.2.0',
-        'componenta/http-psr-guzzle' => '^2.0.0',
-        'componenta/http-psr-slim' => '^2.0.0',
-        'componenta/interceptor' => '^4.0.0',
-        'componenta/path-resolver' => '^1.0',
-        'componenta/policy' => '^4.0.0',
-        'componenta/router' => '^4.0.0',
-        'componenta/router-app' => '^6.0.0',
-        'componenta/templater-app' => '^1.3.0',
-        'componenta/websocket-app' => '^3.0.0',
-        'pestphp/pest' => '^4.0',
-        'phpunit/phpunit' => '^12.0',
+        'componenta/app' => '^6.0.1',
+        'componenta/app-console' => '^6.0.1',
+        'componenta/app-http' => '^4.1',
+        'componenta/auth' => '^5.0',
+        'componenta/auth-app' => '^3.1',
+        'componenta/auth-http' => '^2.2',
+        'componenta/auth-jwt' => '^3.0',
+        'componenta/auth-magic-link' => '^4.0.1',
+        'componenta/auth-otp' => '^4.0.1',
+        'componenta/auth-password' => '^3.1.1',
+        'componenta/auth-remember-me' => '^4.0',
+        'componenta/auth-session-app' => '^2.0.1',
+        'componenta/auth-session-database' => '^2.1',
+        'componenta/auth-session-http' => '^4.0',
+        'componenta/composer-plugin' => '^2.0.2',
+        'componenta/config' => '^4.1',
+        'componenta/cqrs-app' => '^6.0.1',
+        'componenta/cqrs-policy' => '^5.0',
+        'componenta/cqrs-transaction-cycle' => '^3.1.1',
+        'componenta/clock' => '^2.1',
+        'componenta/cycle-app' => '^3.1',
+        'componenta/di' => '^6.1',
+        'componenta/validation' => '^4.1',
+        'componenta/validation-app' => '^4.1',
+        'componenta/error-handler-app' => '^2.1',
+        'componenta/http' => '^2.2',
+        'componenta/http-body-parsing-middleware' => '^2.0.1',
+        'componenta/http-psr' => '^1.3',
+        'componenta/http-psr-nyholm' => '^2.0.1',
+        'componenta/http-psr-diactoros' => '^1.2.1',
+        'componenta/http-psr-guzzle' => '^2.0.1',
+        'componenta/http-psr-slim' => '^2.0.1',
+        'componenta/interceptor' => '^4.0.1',
+        'componenta/path-resolver' => '^1.0.2',
+        'componenta/policy' => '^4.0.1',
+        'componenta/router' => '^4.1',
+        'componenta/router-app' => '^6.1',
+        'componenta/templater-app' => '^1.4',
+        'componenta/websocket-app' => '^3.0.1',
+        'pestphp/pest' => '^4.7 || ^5.5',
+        'phpunit/phpunit' => '^12.0 || ^13.4.7',
         'psr/container' => '^2.0',
         'symfony/console' => '^7.4 || ^8.0',
     ];
@@ -270,18 +278,26 @@ ENV;
 
     private JsonFile $composerFile;
 
+    /** @var ProjectManifest */
+    private array $definition;
+
     private function __construct(
         private readonly IOInterface $io,
         private readonly Composer $composer,
-        private array $definition = [],
     ) {
         $this->composerFile = new JsonFile(Factory::getComposerFile());
+        // Composer has already validated the root package before dispatching this event.
+        $manifest = $this->composerFile->read();
+        if (!is_array($manifest)) {
+            throw new RuntimeException('Expected an object in composer.json.');
+        }
+        /** @var ProjectManifest $manifest */
+        $this->definition = $manifest;
     }
 
     public static function install(Event $event): void
     {
         $installer = new self($event->getIO(), $event->getComposer());
-        $installer->definition = $installer->composerFile->read();
 
         $preset = $installer->selectPreset();
         $full = $preset === 'full';
@@ -303,7 +319,7 @@ ENV;
 
         $installer->prepareProject();
         $installer->configureProjectFiles(http: $http, templates: $templates, websocket: $websocket);
-        $installer->configureAppConfigProvider(http: $http, cqrs: $cqrs, policy: $policy, cycle: $cycle);
+        $installer->configureAppConfigProvider(http: $http, api: $preset === 'api', cqrs: $cqrs, policy: $policy, cycle: $cycle);
         $installer->configurePackages(
             http: $http,
             psr7: $psr7,
@@ -394,7 +410,7 @@ ENV;
     {
         return !$this->io->isInteractive()
             ? $default
-            : $this->io->askConfirmation(sprintf('%s [%s] ', $question, $default ? 'Y/n' : 'y/N'), $default);
+            : (bool) $this->io->askConfirmation(sprintf('%s [%s] ', $question, $default ? 'Y/n' : 'y/N'), $default);
     }
 
     private function confirmAdditionalWebSocket(string $preset): bool
@@ -447,15 +463,7 @@ ENV;
 
         $choiceNumber = array_search($selected, $choices, true);
 
-        if (is_int($choiceNumber)) {
-            return $numberToKey[(string) $choiceNumber] ?? $defaultKey;
-        }
-
-        if (is_string($choiceNumber) && isset($numberToKey[$choiceNumber])) {
-            return $numberToKey[$choiceNumber];
-        }
-
-        return $defaultKey;
+        return $choiceNumber === false ? $defaultKey : $numberToKey[$choiceNumber];
     }
 
     private function prepareProject(): void
@@ -502,14 +510,37 @@ ENV;
         }
     }
 
-    private function configureAppConfigProvider(bool $http, bool $cqrs, bool $policy, bool $cycle): void
+    private function configureAppConfigProvider(bool $http, bool $api, bool $cqrs, bool $policy, bool $cycle): void
     {
         $uses = [
             'Componenta\App\Config\AsConfig',
         ];
         $entries = [];
+        $dependencies = '';
 
         if ($http) {
+            $uses[] = 'Componenta\Config\ContainerValue';
+            $uses[] = 'Componenta\Http\Router\Middleware\RouterExceptionHandlerInterface';
+            $uses[] = $api
+                ? 'Componenta\Http\Router\Middleware\JsonRouterExceptionHandler as RouteErrorHandler'
+                : 'Componenta\Http\Router\Middleware\RouterExceptionHandler as RouteErrorHandler';
+            $uses[] = 'Psr\Http\Message\ResponseFactoryInterface';
+            $dependencies = <<<'PHP'
+
+    protected function getAliases(): array
+    {
+        return [RouterExceptionHandlerInterface::class => RouteErrorHandler::class];
+    }
+
+    protected function getFactories(): array
+    {
+        return [
+            RouteErrorHandler::class => static fn (ContainerValue $container): RouteErrorHandler =>
+                new RouteErrorHandler($container->service(ResponseFactoryInterface::class)),
+        ];
+    }
+
+PHP;
             $uses[] = 'Componenta\Interceptor\AttributeInterceptor';
             $uses[] = 'Componenta\Interceptor\ConfigKey as InterceptorConfigKey';
             $entries[] = $this->renderClassListEntry(
@@ -556,6 +587,7 @@ ENV;
                 ? "        return [];\n"
                 : "        return [\n" . implode('', $entries) . "        ];\n")
             . "    }\n"
+            . $dependencies
             . "}\n";
 
         $target = dirname($this->composerFile->getPath()) . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'ConfigProvider.php';
@@ -673,10 +705,10 @@ ENV;
     {
         if ($http) {
             $this->definition['scripts']['serve'] = '@php -S localhost:8000 -t public/';
-            $this->definition['scripts']['analyse'] = '@php vendor/bin/phpstan analyse bin config public src tests';
+            $this->definition['scripts']['analyse'] = '@php vendor/bin/phpstan analyse --level=max bin config public src tests';
         } else {
             unset($this->definition['scripts']['serve']);
-            $this->definition['scripts']['analyse'] = '@php vendor/bin/phpstan analyse bin config src tests';
+            $this->definition['scripts']['analyse'] = '@php vendor/bin/phpstan analyse --level=max bin config src tests';
         }
 
         if ($websocket) {
@@ -718,18 +750,6 @@ ENV;
         $this->definition['require-dev'] = $this->sortPackages($this->definition['require-dev'] ?? []);
         $this->definition['config']['allow-plugins']['componenta/composer-plugin'] = true;
 
-        if (($this->definition['scripts'] ?? []) === []) {
-            unset($this->definition['scripts']);
-        }
-
-        if (($this->definition['require-dev'] ?? []) === []) {
-            unset($this->definition['require-dev']);
-        }
-
-        if (($this->definition['config']['allow-plugins'] ?? []) === []) {
-            unset($this->definition['config']['allow-plugins']);
-        }
-
         $this->composerFile->write($this->definition);
         $this->syncComposerPackage();
         $this->syncComposerLocker();
@@ -753,15 +773,17 @@ ENV;
     private function syncComposerPackage(): void
     {
         $package = $this->composer->getPackage();
+        // Composer's PHAR omits the loader's generic return type.
+        /** @var \Composer\Package\CompletePackage|\Composer\Package\CompleteAliasPackage $loaded */
         $loaded = (new ArrayLoader())->load($this->definition + [
             'version' => $package->getPrettyVersion(),
         ]);
 
         $package->setRequires($loaded->getRequires());
         $package->setDevRequires($loaded->getDevRequires());
-        $package->setAutoload($this->definition['autoload'] ?? []);
-        $package->setDevAutoload($this->definition['autoload-dev'] ?? []);
-        $package->setScripts($this->definition['scripts'] ?? []);
+        $package->setAutoload($loaded->getAutoload());
+        $package->setDevAutoload($loaded->getDevAutoload());
+        $package->setScripts($loaded->getScripts());
         $package->setConfig($this->definition['config'] ?? []);
         $package->setExtra($this->definition['extra'] ?? []);
     }
@@ -794,7 +816,7 @@ ENV;
 
         $classmap = array_values(array_filter(
             $classmap,
-            static fn(mixed $path): bool => !is_string($path)
+            static fn (mixed $path): bool => !is_string($path)
                 || str_replace('\\', '/', $path) !== 'installer/Installer.php',
         ));
 
@@ -823,7 +845,10 @@ ENV;
         );
 
         foreach ($iterator as $file) {
-            $file->isDir()
+            if (!$file instanceof SplFileInfo) {
+                throw new RuntimeException('Invalid installer directory entry.');
+            }
+            $file->isDir() && !$file->isLink()
                 ? $this->removeDirectory($file->getPathname())
                 : $this->unlinkPath($file->getPathname());
         }

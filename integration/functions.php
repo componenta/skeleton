@@ -2,14 +2,30 @@
 
 declare(strict_types=1);
 
-function readJson(string $path): array
+require_once __DIR__ . '/metadata.php';
+
+// Both CLI entry points run before Composer has checked the target platform.
+function requireIntegrationPhp(int $versionId): void
+{
+    if ($versionId < 80513) {
+        throw new RuntimeException('PHP 8.5.13 or newer is required.');
+    }
+}
+
+function readContents(string $path): string
 {
     $contents = file_get_contents($path);
     if ($contents === false) {
         throw new RuntimeException('Cannot read ' . $path);
     }
 
-    $value = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
+    return $contents;
+}
+
+/** @return array<array-key, mixed> */
+function readJson(string $path): array
+{
+    $value = json_decode(readContents($path), true, flags: JSON_THROW_ON_ERROR);
     if (!is_array($value)) {
         throw new RuntimeException('Expected a JSON object in ' . $path);
     }
@@ -17,6 +33,7 @@ function readJson(string $path): array
     return $value;
 }
 
+/** @param array<array-key, mixed> $value */
 function writeJson(string $path, array $value): void
 {
     if (file_put_contents($path, json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n") === false) {
@@ -26,27 +43,33 @@ function writeJson(string $path, array $value): void
 
 /**
  * Composer installs dev requirements only for the root project.
+ * @param array<array-key, mixed> $manifest
+ * @param array<array-key, mixed> $sources
+ * @param array<string, array<array-key, mixed>> $packages
+ * @param array<string, string> $overrides
  * @return array<string, string>
  */
 function integrationVersions(array $manifest, array $sources, array $packages, array $overrides = []): array
 {
-    $pending = array_keys((array) ($manifest['require'] ?? []) + (array) ($manifest['require-dev'] ?? []));
+    $pending = array_keys(stringMap((array) ($manifest['require'] ?? []), 'require')
+        + stringMap((array) ($manifest['require-dev'] ?? []), 'require-dev'));
     $versions = [];
     while ($pending !== []) {
         $name = array_pop($pending);
         if (!str_starts_with($name, 'componenta/') || isset($versions[$name])) {
             continue;
         }
-        if (!isset($sources[$name]['version'], $packages[$name])) {
+        $source = $sources[$name] ?? null;
+        if (!is_array($source) || !is_string($source['version'] ?? null) || !isset($packages[$name])) {
             throw new RuntimeException('Missing source or manifest for ' . $name . '.');
         }
-        $versions[$name] = $overrides[$name] ?? $sources[$name]['version'];
-        foreach ($packages[$name]['require'] ?? [] as $dependency => $_) {
+        $versions[$name] = $overrides[$name] ?? $source['version'];
+        foreach (stringMap($packages[$name]['require'] ?? [], "$name.require") as $dependency => $_) {
             $pending[] = $dependency;
         }
     }
     foreach ($overrides as $name => $version) {
-        if (!isset($versions[$name]) || !is_string($version) || !preg_match('/\A\d+\.\d+\.\d+\z/D', $version)) {
+        if (!isset($versions[$name]) || !preg_match('/\A\d+\.\d+\.\d+\z/D', $version)) {
             throw new RuntimeException('Invalid or unused integration version override for ' . $name . '.');
         }
     }
@@ -55,34 +78,76 @@ function integrationVersions(array $manifest, array $sources, array $packages, a
     return $versions;
 }
 
-/** Check standalone path repositories before the shared Composer graph can mask stale versions. */
+/**
+ * Check standalone path repositories before the shared Composer graph can mask stale versions.
+ * @param array<array-key, mixed> $inventory
+ * @param array<string, array<array-key, mixed>> $packages
+ */
 function syncIntegrationVersions(string $base, array $inventory, array $packages, bool $write = false): void
 {
     $errors = [];
     $updates = [];
-    foreach ($inventory['integrationProjects'] ?? [] as $project) {
-        $name = $project['project'];
+    $sources = jsonArray($inventory['sources'] ?? null, 'sources');
+    foreach (jsonArray($inventory['integrationProjects'] ?? [], 'integrationProjects') as $entry) {
+        $project = jsonArray($entry, 'integration project');
+        $name = jsonString($project['project'] ?? null, 'project');
         if (!preg_match('/\A[a-z0-9][a-z0-9-]*\z/D', $name)) {
             throw new RuntimeException('Invalid integration project name.');
         }
-        $relative = $name . '/integration/composer.json';
+        $folder = jsonString($project['directory'] ?? 'integration', "$name.directory");
+        if (!preg_match('~\Aintegration(?:/[a-z0-9][a-z0-9-]*)?\z~D', $folder)) {
+            throw new RuntimeException('Invalid integration directory for ' . $name);
+        }
+        $relative = $name . '/' . $folder . '/composer.json';
         $path = $base . '/' . $relative;
         // Preserve empty objects and named repositories when rewriting the manifest.
-        $manifest = json_decode(file_get_contents($path), flags: JSON_THROW_ON_ERROR);
-        $repo = array_find((array) ($manifest->repositories ?? []), static fn ($repo): bool =>
-            ($repo->type ?? null) === 'path' && ($repo->url ?? null) === '../../*');
-        if ($repo === null) {
-            throw new RuntimeException('Missing ../../* path repository in ' . $relative . '.');
+        $manifest = json_decode(readContents($path), flags: JSON_THROW_ON_ERROR);
+        if (!$manifest instanceof stdClass) {
+            throw new RuntimeException('Invalid manifest in ' . $relative . '.');
         }
-        $expected = integrationVersions((array) $manifest, $inventory['sources'], $packages, $project['versionOverrides'] ?? []);
-        $actual = (array) ($repo->options->versions ?? []);
-        if ($write) {
-            if ($actual !== $expected) {
-                $repo->options ??= new stdClass();
-                $repo->options->versions = (object) $expected;
-                $updates[$path] = (array) $manifest;
+        $overrides = stringMap($project['versionOverrides'] ?? [], "$name.versionOverrides");
+        $expected = integrationVersions((array) $manifest, $sources, $packages, $overrides);
+        $paths = array_filter((array) ($manifest->repositories ?? []), static fn (mixed $repo): bool =>
+            $repo instanceof stdClass && ($repo->type ?? null) === 'path');
+        if ($paths === []) {
+            throw new RuntimeException('Missing path repositories in ' . $relative);
+        }
+
+        $single = count($paths) === 1 ? reset($paths) : null;
+        if ($single !== null && ($single->url ?? null) === '../../*') {
+            $options = $single->options ?? new stdClass();
+            if (!$options instanceof stdClass) {
+                throw new RuntimeException('Invalid path repository options in ' . $relative . '.');
             }
-            continue;
+            $actual = stringMap((array) ($options->versions ?? []), "$name.versions");
+            if ($write) {
+                if ($actual !== $expected) {
+                    $options->versions = (object) $expected;
+                    $single->options = $options;
+                    $updates[$path] = (array) $manifest;
+                }
+                continue;
+            }
+        } else {
+            // Reviewed checkout locations cannot be inferred from package versions.
+            $actual = [];
+            foreach ($paths as $repo) {
+                $options = $repo->options ?? null;
+                if (!$options instanceof stdClass || !isset($options->versions, $repo->only)) {
+                    throw new RuntimeException('Missing package list or versions in ' . $relative);
+                }
+                $versions = stringMap((array) $options->versions, "$name.versions");
+                $only = stringList($repo->only, "$name.only");
+                if (array_diff(array_keys($versions), $only) !== []) {
+                    throw new RuntimeException('Version outside the allowed package list in ' . $relative);
+                }
+                foreach ($only as $package) {
+                    if (isset($actual[$package]) || !isset($versions[$package])) {
+                        throw new RuntimeException('Missing or duplicate version for ' . $package . ' in ' . $relative);
+                    }
+                    $actual[$package] = $versions[$package];
+                }
+            }
         }
         foreach ($expected + $actual as $package => $_) {
             if (($actual[$package] ?? null) !== ($expected[$package] ?? null)) {
@@ -92,7 +157,7 @@ function syncIntegrationVersions(string $base, array $inventory, array $packages
         }
     }
     if ($errors !== []) {
-        throw new RuntimeException(implode("\n", $errors) . "\nRun php integration/sync-versions.php --sources=/path/to/checkouts --write");
+        throw new RuntimeException(implode("\n", $errors) . "\nUpdate reviewed path lists manually. For wildcard maps run php integration/sync-versions.php --sources=/path/to/checkouts --write");
     }
     foreach ($updates as $path => $manifest) {
         writeJson($path, $manifest);
@@ -138,7 +203,10 @@ function verifyPlannedReleaseReferences(array $installed, array $sources): void
     }
 }
 
-/** @return array<string, array{version:string, ref:string}> */
+/**
+ * @param array<string, array<array-key, mixed>> $sources
+ * @return array<string, array{version:string, ref:string}>
+ */
 function presetReleases(array $sources): array
 {
     $releases = [];
@@ -152,18 +220,55 @@ function presetReleases(array $sources): array
             || !is_string($release['ref'] ?? null) || preg_match('/\A[a-f0-9]{40}\z/D', $release['ref']) !== 1) {
             throw new RuntimeException('Invalid published preset release for ' . $name . '.');
         }
-        $releases[$name] = $release;
+        $releases[$name] = ['version' => $release['version'], 'ref' => $release['ref']];
     }
 
     return $releases;
 }
 
-function verifyNativeCqrsLock(array $lock): void
+/**
+ * Apply only the declared source candidates to a copy of the public requirements.
+ *
+ * @param array<string, string> $requirements
+ * @param array<string, array{version: string, presetRelease?: array<array-key, mixed>}> $sources
+ * @param list<string> $overrides
+ * @return array<string, string>
+ */
+function sourceRequirements(array $requirements, array $sources, array $overrides): array
 {
-    foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+    foreach ($overrides as $name) {
+        if (!isset($requirements[$name], $sources[$name]['presetRelease'], $sources[$name]['version'])) {
+            throw new RuntimeException('Source-only preset requirement is not a published Installer dependency: ' . $name . '.');
+        }
+        $requirements[$name] = $sources[$name]['version'];
+    }
+
+    return $requirements;
+}
+
+/**
+ * @param array<array-key, mixed> $lock
+ * @return list<array{name:string, version:string, dist?:array{type?:string, url?:string, reference?:string|null, shasum?:string|null, ...}, ...}>
+ */
+function verifyNativeCqrsLock(array $lock): array
+{
+    $packages = [...composerPackages($lock), ...composerPackages($lock + ['packages-dev' => []], 'packages-dev')];
+    foreach ($packages as $package) {
         if (preg_match('~\Acomponenta/cqrs-transport(?:-|\z)~D', $package['name']) === 1) {
             throw new RuntimeException('The resolved graph contains retired package ' . $package['name'] . '.');
         }
+    }
+
+    return $packages;
+}
+
+/** Verify the root actually installed by Composer, including its projected version. */
+function verifyNativeRoot(string $project, string $name, string $version): void
+{
+    $installed = require $project . '/vendor/composer/installed.php';
+    $root = is_array($installed) ? $installed['root'] ?? null : null;
+    if (!is_array($root) || ($root['name'] ?? null) !== $name || ($root['pretty_version'] ?? null) !== $version) {
+        throw new RuntimeException("Expected Composer root $name $version in $project.");
     }
 }
 
@@ -225,6 +330,7 @@ function canonicalNewPath(string $path): string
 /** @return list<string> */
 function composerCommand(string ...$arguments): array
 {
+    $arguments = array_values($arguments);
     $phar = getenv('COMPONENTA_COMPOSER_PHAR');
     if ($phar === false || $phar === '') {
         return ['composer', ...$arguments];
@@ -240,6 +346,7 @@ function composerCommand(string ...$arguments): array
 /**
  * @param list<string> $command
  * @param array<string, string> $environmentOverrides
+ * @return array{exitCode:int, output:string, stdout:string}
  */
 function command(array $command, string $cwd, string $log, bool $mustSucceed = true, array $environmentOverrides = []): array
 {
@@ -255,7 +362,7 @@ function command(array $command, string $cwd, string $log, bool $mustSucceed = t
     // make its declared development/platform requirements disappear from the gate.
     $environment = getenv();
     foreach ([
-        'COMPOSER', 'COMPOSER_VENDOR_DIR', 'COMPOSER_BIN_DIR', 'COMPOSER_NO_DEV',
+        'COMPOSER', 'COMPOSER_ROOT_VERSION', 'COMPOSER_VENDOR_DIR', 'COMPOSER_BIN_DIR', 'COMPOSER_NO_DEV',
         'COMPOSER_IGNORE_PLATFORM_REQ', 'COMPOSER_IGNORE_PLATFORM_REQS',
         'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_COMMON_DIR',
         'GIT_OBJECT_DIRECTORY', 'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_NAMESPACE',
@@ -268,7 +375,12 @@ function command(array $command, string $cwd, string $log, bool $mustSucceed = t
         $processEnvironment[] = $name . '=' . $value;
     }
     $null = PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null';
-    $process = proc_open(
+    // proc_open accepts indexed NAME=value entries as well as a map. Its PHPStan
+    // core stub describes only the map form, which drops empty values on Windows.
+    /** @var Closure(string|list<string>, array<int, list<string>|resource>, array<resource>, ?string=, ?array<array-key, mixed>=, ?array<string, bool>=): (resource|false) $open */
+    $open = proc_open(...);
+    $pipes = [];
+    $process = $open(
         $command,
         [0 => ['file', $null, 'r'], 1 => $stdout, 2 => $stderr],
         $pipes,
@@ -282,9 +394,13 @@ function command(array $command, string $cwd, string $log, bool $mustSucceed = t
     rewind($stdout);
     rewind($stderr);
     $result = stream_get_contents($stdout);
-    $text = $result . stream_get_contents($stderr);
+    $diagnostics = stream_get_contents($stderr);
     fclose($stdout);
     fclose($stderr);
+    if ($result === false || $diagnostics === false) {
+        throw new RuntimeException('Cannot read command output.');
+    }
+    $text = $result . $diagnostics;
     file_put_contents($log, $text . "\nExit: " . $exitCode . "\n", FILE_APPEND);
     if ($mustSucceed && $exitCode !== 0) {
         throw new RuntimeException('Command failed (' . $exitCode . '): ' . $header . $text . "\nLog: " . $log);
@@ -299,7 +415,10 @@ function validRef(string $ref): bool
         && !str_contains($ref, '..');
 }
 
-/** Copy the working tree, including nonignored new files and excluding dependencies. */
+/**
+ * Copy the working tree, including nonignored new files and excluding dependencies.
+ * @return array{sha:string, dirty:bool, status:list<string>, snapshotSha256:string, files:int}
+ */
 function copySource(string $source, string $destination, string $log): array
 {
     $resolvedSource = realpath($source);
@@ -374,14 +493,21 @@ function copySource(string $source, string $destination, string $log): array
     return ['sha' => $sha, 'dirty' => trim($status) !== '', 'status' => array_values(array_filter(explode("\n", $status))), 'snapshotSha256' => hash_final($hash), 'files' => $count];
 }
 
-/** Intersect Composer OR expressions without discarding any declared requirement. */
+/**
+ * Intersect Composer OR expressions without discarding any declared requirement.
+ * @param list<string> $constraints
+ */
 function intersection(array $constraints): string
 {
     $result = [''];
     foreach (array_unique($constraints) as $constraint) {
         $next = [];
+        $alternatives = preg_split('/\s*\|\|?\s*/', $constraint);
+        if ($alternatives === false) {
+            throw new RuntimeException('Cannot split requirement ' . $constraint);
+        }
         foreach ($result as $left) {
-            foreach (preg_split('/\s*\|\|?\s*/', $constraint) as $right) {
+            foreach ($alternatives as $right) {
                 $next[] = trim($left . ' ' . trim($right));
             }
         }
@@ -415,7 +541,7 @@ POWERSHELL;
     }
 }
 
-/** @param list<array> $manifests */
+/** @param list<array{root:string, manifest:array<array-key, mixed>}> $manifests */
 function installTestBootstrap(string $project, string $vendor, array $manifests): void
 {
     directory($project . '/vendor/pestphp/pest/bin');
@@ -442,20 +568,21 @@ function installTestBootstrap(string $project, string $vendor, array $manifests)
     foreach ($manifests as $entry) {
         $root = $entry['root'];
         foreach (['autoload', 'autoload-dev'] as $key) {
-            $autoload = $entry['manifest'][$key] ?? [];
+            $autoload = jsonArray($entry['manifest'][$key] ?? [], $key);
             foreach (['psr-4' => 'addPsr4', 'psr-0' => 'add'] as $type => $method) {
-                foreach ($autoload[$type] ?? [] as $namespace => $paths) {
-                    $paths = array_map(static fn (string $path): string => $root . '/' . $path, (array) $paths);
+                foreach (jsonArray($autoload[$type] ?? [], $type) as $namespace => $paths) {
+                    $paths = is_string($paths) ? [$paths] : stringList($paths, $type);
+                    $paths = array_map(static fn (string $path): string => $root . '/' . $path, $paths);
                     $code .= '$loader->' . $method . '(' . var_export($namespace, true) . ', ' . var_export($paths, true) . ", true);\n";
                 }
             }
-            foreach ($autoload['classmap'] ?? [] as $path) {
+            foreach (stringList($autoload['classmap'] ?? [], 'classmap') as $path) {
                 $code .= '$loader->addClassMap(\\Composer\\Autoload\\ClassMapGenerator::createMap(' . var_export($root . '/' . $path, true) . "));\n";
             }
             // Package production files are already registered by Composer. Only the
             // project (Skeleton) and development files need their own registration.
             if ($key === 'autoload-dev' || ($entry['manifest']['type'] ?? '') === 'project') {
-                foreach ($autoload['files'] ?? [] as $path) {
+                foreach (stringList($autoload['files'] ?? [], 'files') as $path) {
                     $code .= 'require_once ' . var_export($root . '/' . $path, true) . ";\n";
                 }
             }
@@ -468,6 +595,7 @@ function installTestBootstrap(string $project, string $vendor, array $manifests)
     }
 }
 
+/** @return array{tests:int, assertions:int, failures:int, errors:int, skipped:int} */
 function junitSummary(string $path): array
 {
     if (!is_file($path)) {

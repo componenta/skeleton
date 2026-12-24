@@ -55,6 +55,7 @@ final class ReleaseVersionTest extends TestCase
         );
     }
 
+    /** @return iterable<string, array{?string, string, string}> */
     public static function unexpectedDistributions(): iterable
     {
         $planned = str_repeat('a', 40);
@@ -63,6 +64,7 @@ final class ReleaseVersionTest extends TestCase
         yield 'unpinned inventory reference' => [$planned, 'v6.0.0', 'No exact release commit for componenta/di'];
     }
 
+    /** @return iterable<string, array{string, string, string}> */
     public static function unexpectedReleases(): iterable
     {
         yield 'older compatible release' => ['componenta/di', 'v6.0.0', 'Expected componenta/di 6.0.1, installed 6.0.0'];

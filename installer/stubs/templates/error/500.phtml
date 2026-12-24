@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 /** @var int $statusCode */
 
-$title = $statusCode === 404 ? '404 Not Found' : '500 Error';
-$message = $statusCode === 404
-    ? 'The page you are looking for could not be found.'
-    : 'The server encountered an unexpected error.';
+$title = $statusCode === 404 ? '404 Not Found' : $statusCode . ' Error';
+$message = match (true) {
+    $statusCode === 404 => 'The page you are looking for could not be found.',
+    $statusCode < 500 => 'The server could not process your request.',
+    default => 'The server encountered an unexpected error.',
+};
 ?>
 <!doctype html>
 <html lang="en">

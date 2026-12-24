@@ -8,6 +8,8 @@ Create a Componenta application with a configured dependency container, console,
 
 Skeleton 6 requires PHP `^8.5.13` and Composer 2 with `composer-plugin-api ^2.6`. Enable the ctype, json, mbstring and tokenizer extensions and those required by Composer for the selected dependency graph. Keep Composer scripts and the explicitly authorized package plugins enabled.
 
+The command below installs the published Skeleton 6.0.0. Use the [integration instructions](integration/README.md) to test the local 6.1 candidate with Auth 5 and CQRS Policy 5.
+
 ```sh
 composer create-project componenta/skeleton my-app 6.0.0
 cd my-app
@@ -21,6 +23,10 @@ composer serve
 ```
 
 Open <http://localhost:8000/> to see the welcome page. For the API preset without templates, the same endpoint returns a JSON welcome response. The development server is not a production server.
+
+The default HTTP route accepts GET. Unknown paths return 404. Unsupported methods on `/` return 405 with `Allow: GET`. The API preset uses JSON routing errors.
+
+Use `composer test` to run the generated smoke test and `composer analyse` to run PHPStan at its maximum level.
 
 ## Presets
 

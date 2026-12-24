@@ -5,9 +5,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/presets.php';
 
+/** @return array<array-key, mixed>|null */
 function findPublishedPackage(string $name, string $version, string $reference): ?array
 {
     $request = curl_init('https://repo.packagist.org/p2/' . $name . '.json');
+    if ($request === false) {
+        throw new RuntimeException('Cannot initialize Packagist request.');
+    }
     curl_setopt_array($request, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT => 10,
@@ -21,23 +25,27 @@ function findPublishedPackage(string $name, string $version, string $reference):
     if ($status === 404) {
         return null;
     }
-    if ($body === false || $status !== 200) {
+    if (!is_string($body) || $status !== 200) {
         throw new RuntimeException('Cannot read Packagist metadata for ' . $name . ' (HTTP ' . $status . '): ' . curl_error($request));
     }
 
-    $metadata = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
+    $metadata = jsonArray(json_decode($body, true, flags: JSON_THROW_ON_ERROR), 'Packagist metadata');
+    $versions = jsonArray($metadata['packages'] ?? null, 'packages');
     $minified = ($metadata['minified'] ?? null) === 'composer/2.0';
     $package = [];
-    foreach ($metadata['packages'][$name] as $entry) {
+    foreach (jsonArray($versions[$name] ?? null, $name) as $item) {
+        $entry = jsonArray($item, $name);
         $package = $minified
             ? array_filter(array_replace($package, $entry), static fn (mixed $value): bool => $value !== '__unset')
             : $entry;
-        if (ltrim($package['version'], 'v') !== $version) {
+        if (ltrim(jsonString($package['version'] ?? null, "$name.version"), 'v') !== $version) {
             continue;
         }
-        if ($package['name'] !== $name || ($package['source']['reference'] ?? null) !== $reference
-            || ($package['dist']['reference'] ?? null) !== $reference || ($package['dist']['type'] ?? null) !== 'zip'
-            || !str_starts_with($package['dist']['url'] ?? '', 'https://')) {
+        $source = jsonArray($package['source'] ?? [], "$name.source");
+        $dist = jsonArray($package['dist'] ?? [], "$name.dist");
+        if (($package['name'] ?? null) !== $name || ($source['reference'] ?? null) !== $reference
+            || ($dist['reference'] ?? null) !== $reference || ($dist['type'] ?? null) !== 'zip'
+            || !is_string($dist['url'] ?? null) || !str_starts_with($dist['url'], 'https://')) {
             return null;
         }
 
@@ -66,7 +74,9 @@ $inventoryFile = __DIR__ . '/sources.json';
 if (hash_file('sha256', $inventoryFile) !== ($report['inventorySha256'] ?? null)) {
     throw new RuntimeException('Candidate package selection requires the verified source inventory.');
 }
-$inventory = readJson($inventoryFile)['sources'];
+$inventory = inventorySources(readJson($inventoryFile));
+$snapshots = jsonArray($sourceLock['sources'] ?? null, 'sources');
+$presets = jsonArray($report['presets'] ?? null, 'presets');
 $publishedPresets = presetReleases($inventory);
 
 $catalog = $source . '/candidate-catalog';
@@ -74,17 +84,18 @@ directory($catalog . '/zips');
 $log = $source . '/logs/candidate-catalog.log';
 $rootPackage = 'componenta/skeleton';
 $rootCheckout = $source . '/checkouts/skeleton';
-$root = json_decode(command(['git', 'show', 'HEAD:composer.json'], $rootCheckout, $log)['stdout'], true, flags: JSON_THROW_ON_ERROR);
-$root['version'] = $sourceLock['sources'][$rootPackage]['projectedVersion'];
+$contents = command(['git', 'show', 'HEAD:composer.json'], $rootCheckout, $log)['stdout'];
+$root = jsonArray(json_decode($contents, true, flags: JSON_THROW_ON_ERROR), 'Skeleton composer.json');
+$root['version'] = sourceSnapshot($snapshots[$rootPackage] ?? null, $rootPackage)['projectedVersion'];
 $packages = [$rootPackage => $root];
 foreach (array_keys(INTEGRATION_PRESETS) as $preset) {
     $lockPath = $source . '/presets/' . $preset . '/composer.lock';
-    if (hash_file('sha256', $lockPath) !== $report['presets'][$preset]['composerLockSha256']) {
+    $result = jsonArray($presets[$preset] ?? null, $preset);
+    if (hash_file('sha256', $lockPath) !== ($result['composerLockSha256'] ?? null)) {
         throw new RuntimeException('Unexpected dependency lock for preset ' . $preset . '.');
     }
     $lock = readJson($lockPath);
-    verifyNativeCqrsLock($lock);
-    foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+    foreach (verifyNativeCqrsLock($lock) as $package) {
         $name = $package['name'];
         if (str_starts_with($name, 'componenta/')) {
             $packages[$name] ??= $package;
@@ -95,12 +106,14 @@ foreach (array_keys(INTEGRATION_PRESETS) as $preset) {
 $fileScheme = PHP_OS_FAMILY === 'Windows' ? 'file:///' : 'file://';
 $repository = [];
 foreach ($packages as $name => $package) {
-    $entry = $sourceLock['sources'][$name] ?? null;
-    $version = $package['version'];
+    $entry = sourceSnapshot($snapshots[$name] ?? null, $name);
+    $version = jsonString($package['version'] ?? null, "$name.version");
     if (isset($publishedPresets[$name])) {
         $presetRelease = $publishedPresets[$name];
-        verifyPlannedReleaseVersions([$name => $package], $inventory);
-        verifyPlannedReleaseReferences([$name => ['reference' => $package['dist']['reference'] ?? null]], $inventory);
+        verifyPlannedReleaseVersions([$name => ['version' => $version]], $inventory);
+        $dist = jsonArray($package['dist'] ?? null, "$name.dist");
+        $reference = jsonString($dist['reference'] ?? null, "$name.dist.reference");
+        verifyPlannedReleaseReferences([$name => ['reference' => $reference]], $inventory);
         $published = findPublishedPackage($name, $presetRelease['version'], $presetRelease['ref']);
         if ($published === null) {
             throw new RuntimeException('Expected the published preset ZIP for ' . $name . ' ' . $presetRelease['version'] . ' at ' . $presetRelease['ref'] . '.');
@@ -109,10 +122,12 @@ foreach ($packages as $name => $package) {
         continue;
     }
     if (preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
-        || $entry === null || $entry['dirty'] || $entry['projectedVersion'] !== $version
+        || $entry['dirty'] || $entry['projectedVersion'] !== $version
         || preg_match('/\A[a-f0-9]{40}\z/D', $entry['sha']) !== 1) {
         throw new RuntimeException('Expected a clean, pinned source for ' . $name . '.');
     }
+    // The calling repository may have supplied a revision in place of its inventory pin.
+    $inventory[$name]['ref'] = $entry['sha'];
     if ($preferPublished && $name !== $rootPackage) {
         $releaseRef = $inventory[$name]['releaseRef'] ?? null;
         $published = findPublishedPackage($name, $version, $releaseRef ?? $entry['sha']);
@@ -133,4 +148,5 @@ foreach ($packages as $name => $package) {
     $repository[$name][$version] = $package;
 }
 writeJson($catalog . '/packages.json', ['packages' => $repository]);
+writeJson($catalog . '/inventory.json', ['format' => 1, 'sources' => $inventory]);
 echo $root['version'] . "\n";

@@ -21,7 +21,9 @@ final class SmokeTest extends TestCase
 
         $application = new Application();
         $application->setAutoExit(false);
-        $application->addCommand($container->get(BuildCommand::class));
+        $command = $container->get(BuildCommand::class);
+        self::assertInstanceOf(BuildCommand::class, $command);
+        $application->addCommand($command);
         $output = new BufferedOutput();
 
         self::assertSame(0, $application->run(new ArrayInput(['command' => 'app:build', '--help' => true]), $output));

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Componenta\App\Build\BuildStore;
+use Componenta\App\Build\PreparedBuild;
 use Composer\Autoload\ClassLoader;
 use PHPUnit\Framework\TestCase;
 
@@ -21,7 +22,9 @@ final class ConsoleBuildTest extends TestCase
         foreach (['config.php', 'container.php', 'console.php'] as $file) {
             copy($skeleton . '/config/' . $file, $this->root . '/config/' . $file);
         }
-        $autoload = dirname((new ReflectionClass(ClassLoader::class))->getFileName(), 2) . '/autoload.php';
+        $loaderFile = (new ReflectionClass(ClassLoader::class))->getFileName();
+        self::assertIsString($loaderFile);
+        $autoload = dirname($loaderFile, 2) . '/autoload.php';
         file_put_contents($this->root . '/vendor/autoload.php', '<?php $loader = require ' . var_export($autoload, true) . ';'
             . '$loader->addPsr4("RebuildFixture\\\\", dirname(__DIR__) . "/src", true); return $loader;');
         file_put_contents($this->root . '/config/componenta-providers.php', '<?php return ' . var_export([
@@ -40,6 +43,7 @@ final class ConsoleBuildTest extends TestCase
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($entries as $entry) {
+            /** @var SplFileInfo $entry */
             $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
         }
         rmdir($this->root);
@@ -48,7 +52,7 @@ final class ConsoleBuildTest extends TestCase
     public function testFirstRebuildUsesNewAttributeProviderWithoutCleaning(): void
     {
         $this->assertBuildSucceeds();
-        $before = $this->store()->load();
+        $before = $this->publishedBuild();
         file_put_contents($this->root . '/src/NewProvider.php', <<<'PHP'
             <?php
             namespace RebuildFixture;
@@ -73,10 +77,12 @@ final class ConsoleBuildTest extends TestCase
 
         $this->assertBuildSucceeds();
 
-        self::assertSame(['executed' => true], $this->store()->load()->read('fixture.new'));
-        self::assertNotSame($before->generation, $this->store()->load()->generation);
+        self::assertSame(['executed' => true], $this->publishedBuild()->read('fixture.new'));
+        self::assertNotSame($before->generation, $this->publishedBuild()->generation);
         self::assertNull($before->read('fixture.new'));
-        self::assertCount(1, $before->read('app.discovery'));
+        $discovery = $before->read('app.discovery');
+        self::assertNotNull($discovery);
+        self::assertCount(1, $discovery);
     }
 
     public function testRebuildSucceedsAfterRemovingPreviouslyDiscoveredClassWithoutCleaning(): void
@@ -86,7 +92,7 @@ final class ConsoleBuildTest extends TestCase
 
         $this->assertBuildSucceeds();
 
-        self::assertSame([], $this->store()->load()->read('app.discovery'));
+        self::assertSame([], $this->publishedBuild()->read('app.discovery'));
     }
 
     public function testBuildDoesNotExecuteRuntimeBootMethods(): void
@@ -106,26 +112,26 @@ final class ConsoleBuildTest extends TestCase
 
         $this->assertBuildSucceeds();
 
-        self::assertSame(['boot'], $this->store()->load()->read('app.boot')['RebuildFixture\\BootProbe']);
+        self::assertSame(['boot'], $this->publishedBuild()->read('app.boot')['RebuildFixture\\BootProbe'] ?? null);
     }
 
     public function testListHelpAndVersionPreserveThePublishedGeneration(): void
     {
         $this->assertBuildSucceeds();
-        $before = $this->store()->load()->generation;
+        $before = $this->publishedBuild()->generation;
 
         foreach ([['list'], ['help', 'app:build'], ['app:build', '--help'], ['-h', 'app:build'], ['app:build', '--version'], ['help', 'app:clean'], ['app:clean', '--help'], ['app:clean', '--version']] as $arguments) {
             $result = $this->console($arguments);
 
             self::assertSame(0, $result['code'], $result['output']);
-            self::assertSame($before, $this->store()->load()->generation);
+            self::assertSame($before, $this->publishedBuild()->generation);
         }
     }
 
     public function testFailedBuildPreservesPreviousGenerationAndNeverPublishesPartialArtifacts(): void
     {
         $this->assertBuildSucceeds();
-        $before = $this->store()->load();
+        $before = $this->publishedBuild();
         mkdir($this->root . '/config/autoload');
         file_put_contents($this->root . '/config/autoload/failure.global.php', <<<'PHP'
             <?php
@@ -147,14 +153,14 @@ final class ConsoleBuildTest extends TestCase
 
         self::assertNotSame(0, $result['code']);
         self::assertStringContainsString('Fixture build failed.', $result['output']);
-        self::assertSame($before->generation, $this->store()->load()->generation);
-        self::assertNull($this->store()->load()->read('fixture.partial'));
+        self::assertSame($before->generation, $this->publishedBuild()->generation);
+        self::assertNull($this->publishedBuild()->read('fixture.partial'));
     }
 
     public function testCleanDoesNotLoadBrokenProvidersAndKeepsPinnedGenerationReadable(): void
     {
         $this->assertBuildSucceeds();
-        $before = $this->store()->load();
+        $before = $this->publishedBuild();
         file_put_contents($this->root . '/config/config.php', '<?php throw new LogicException("Broken provider.");');
 
         foreach (range(1, 2) as $_) {
@@ -163,7 +169,9 @@ final class ConsoleBuildTest extends TestCase
         }
 
         self::assertNull($this->store()->load());
-        self::assertCount(1, $before->read('app.discovery'));
+        $discovery = $before->read('app.discovery');
+        self::assertNotNull($discovery);
+        self::assertCount(1, $discovery);
     }
 
     public function testFailedCleanDoesNotDeleteADirectoryAtThePointerPath(): void
@@ -176,7 +184,14 @@ final class ConsoleBuildTest extends TestCase
 
         self::assertNotSame(0, $result['code']);
         self::assertSame('preserved', file_get_contents($pointer . '/keep.txt'));
-        self::assertStringContainsString('current.json', preg_replace('/\s+/', '', $result['output']));
+        self::assertStringContainsString('current.json', preg_replace('/\s+/', '', $result['output']) ?? '');
+    }
+
+    private function publishedBuild(): PreparedBuild
+    {
+        $build = $this->store()->load();
+        self::assertNotNull($build, 'Expected a published build.');
+        return $build;
     }
 
     private function store(): BuildStore
@@ -190,7 +205,10 @@ final class ConsoleBuildTest extends TestCase
         self::assertSame(0, $result['code'], $result['output']);
     }
 
-    /** @param list<string> $arguments @return array{code: int, output: string} */
+    /**
+     * @param list<string> $arguments
+     * @return array{code: int, output: string}
+     */
     private function console(array $arguments): array
     {
         $command = [PHP_BINARY];

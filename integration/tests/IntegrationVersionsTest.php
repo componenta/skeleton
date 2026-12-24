@@ -8,6 +8,25 @@ require_once dirname(__DIR__) . '/functions.php';
 
 final class IntegrationVersionsTest extends TestCase
 {
+    public function testSharedWebGraphUsesTheInstallerPolicyConstraintWithoutOverrides(): void
+    {
+        $inventory = readJson(dirname(__DIR__) . '/sources.json');
+        $sources = inventorySources($inventory);
+        $root = stringMap(readJson(dirname(__DIR__, 2) . '/composer.json')['require'], 'require');
+        $overrides = sourcePresetRequirements($inventory)['web'];
+
+        self::assertSame('^5.0', $root['componenta/cqrs-policy']);
+        self::assertSame([], $overrides);
+        self::assertSame($root, sourceRequirements($root, $sources, $overrides));
+    }
+
+    public function testASourceOverrideMustTargetADirectPublishedDependency(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('componenta/clock');
+        sourceRequirements(['componenta/clock' => '^2.0'], ['componenta/clock' => ['version' => '2.1.0']], ['componenta/clock']);
+    }
+
     public function testTheStandaloneGraphUsesProjectedVersionsForRuntimeAndRootDevDependenciesOnly(): void
     {
         $manifest = [

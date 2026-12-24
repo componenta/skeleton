@@ -32,10 +32,16 @@ final class ContainerBootstrapTest extends TestCase
         try {
             $paths = new PathResolver($root);
             $container = require $root . '/config/container.php';
-            self::assertSame(['first' => 'php', 'second' => 'json'], $container->get(Config::class)->get('feature'));
+            self::assertInstanceOf(ContainerInterface::class, $container);
+            $config = $container->get(Config::class);
+            self::assertInstanceOf(Config::class, $config);
+            self::assertSame(['first' => 'php', 'second' => 'json'], $config->get('feature'));
         } finally {
             $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
-            foreach ($entries as $entry) { $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname()); }
+            foreach ($entries as $entry) {
+                /** @var SplFileInfo $entry */
+                $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+            }
             rmdir($root);
         }
     }
@@ -60,10 +66,12 @@ final class ContainerBootstrapTest extends TestCase
             $container = require $root . '/config/container.php';
             self::assertInstanceOf(ContainerInterface::class, $container);
             $config = $container->get(Config::class);
-            self::assertSame($config, $container->get(ContainerValue::class)->config);
+            $value = $container->get(ContainerValue::class);
+            self::assertInstanceOf(ContainerValue::class, $value);
+            self::assertSame($config, $value->config);
             $application = new Application();
             $application->setAutoExit(false);
-            $application->addCommand($container->get(BuildCommand::class));
+            $application->addCommand($value->service(BuildCommand::class));
             foreach ([['command' => 'list', '--raw' => true], ['command' => 'app:build', '--help' => true]] as $arguments) {
                 $output = new BufferedOutput();
                 self::assertSame(0, $application->run(new ArrayInput($arguments), $output));
@@ -73,13 +81,14 @@ final class ContainerBootstrapTest extends TestCase
             }
             self::assertSame(0, $application->run(new ArrayInput(['command' => 'app:build']), new BufferedOutput()));
             self::assertSame(1, SkeletonBuildProvider::$creations);
-            self::assertSame(['value' => 'built'], (new BuildStore($root . '/var/cache/build'))->load()->read('fixture.bootstrap'));
+            self::assertSame(['value' => 'built'], (new BuildStore($root . '/var/cache/build'))->load()?->read('fixture.bootstrap'));
         } finally {
             $files = new RecursiveIteratorIterator(
                 new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
                 RecursiveIteratorIterator::CHILD_FIRST,
             );
             foreach ($files as $file) {
+                /** @var SplFileInfo $file */
                 $file->isDir() ? rmdir($file->getPathname()) : unlink($file->getPathname());
             }
             rmdir($root);
@@ -100,9 +109,8 @@ final class SkeletonBuildProvider extends \Componenta\Config\ConfigProvider
     {
         return ['skeleton.test_builder' => static function (ContainerValue $container): ApplicationBuilderInterface {
             ++self::$creations;
-            $paths = $container->service(PathResolverInterface::class);
-            return new class($paths) implements ApplicationBuilderInterface {
-                public function __construct(private PathResolverInterface $paths) {}
+            $container->service(PathResolverInterface::class);
+            return new class implements ApplicationBuilderInterface {
                 public function build(BuildContext $build): void { $build->write('fixture.bootstrap', ['value' => 'built']); }
             };
         }];

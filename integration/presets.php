@@ -32,7 +32,8 @@ function installPreset(string $project, string $preset): void
                 return true;
             }
 
-            public function ask($question, $default = null)
+            /** @param string $question */
+            public function ask(mixed $question, mixed $default = null): mixed
             {
                 return str_starts_with($question, 'Choose application preset') ? (string) $this->preset : $default;
             }
@@ -41,11 +42,15 @@ function installPreset(string $project, string $preset): void
     Installer::install(new Composer\Script\Event('post-root-package-install', $composer, $io));
 }
 
-/** Check that the installer actually selected the requested preset and finished cleanup. */
+/**
+ * Check that the installer actually selected the requested preset and finished cleanup.
+ * @return array{require:array<string,string>, ...}
+ */
 function verifyPreset(string $project, string $preset): array
 {
     $manifest = readJson($project . '/composer.json');
-    $requirements = $manifest['require'];
+    $requirements = stringMap($manifest['require'] ?? null, 'require');
+    $manifest['require'] = $requirements;
     $hasHttp = in_array($preset, ['web', 'full', 'api'], true);
     $hasCqrs = $hasHttp;
 
@@ -67,7 +72,7 @@ function verifyPreset(string $project, string $preset): array
             throw new RuntimeException('Unexpected ' . $package . ' requirement in the ' . $preset . ' preset.');
         }
     }
-    if (isset($manifest['scripts']['post-root-package-install'])
+    if (isset(jsonArray($manifest['scripts'] ?? [], 'scripts')['post-root-package-install'])
         || isset($manifest['repositories'])
         || is_dir($project . '/installer')
         || !is_file($project . '/tests/SmokeTest.php')) {
@@ -78,22 +83,36 @@ function verifyPreset(string $project, string $preset): array
 }
 
 
-/** Build and smoke-test an installed preset with its generated provider list. */
+/**
+ * Build and smoke-test an installed preset with its generated provider list.
+ * @param array<array-key, mixed> $manifest
+ * @param callable(list<string>, string, string): mixed $composer
+ * @return array{providers:int, generation:string, tests:array{tests:int, assertions:int, failures:int, errors:int, skipped:int}}
+ */
 function testInstalledPreset(
     string $project, array $manifest, callable $composer, string $log, string $junit,
 ): array {
-    $providerFile = $project . '/' . $manifest['extra']['componenta']['config-providers-file'];
+    $extra = jsonArray($manifest['extra'] ?? null, 'extra');
+    $componenta = jsonArray($extra['componenta'] ?? null, 'extra.componenta');
+    $providerFile = $project . '/' . jsonString($componenta['config-providers-file'] ?? null, 'config-providers-file');
     $providers = require $providerFile;
     if (!is_array($providers) || $providers === []) {
         throw new RuntimeException('Composer did not generate the provider list.');
     }
     command([PHP_BINARY, 'bin/console.php', 'app:build', '--no-ansi'], $project, $log);
-    $generation = readJson($project . '/var/cache/build/current.json')['generation'];
+    $generation = jsonString(readJson($project . '/var/cache/build/current.json')['generation'] ?? null, 'generation');
     if (preg_match('/\A[a-f0-9]+\z/D', $generation) !== 1
         || !is_file($project . '/var/cache/build/generations/' . $generation . '/_manifest.php')) {
         throw new RuntimeException('App build did not publish a build generation.');
     }
     command([PHP_BINARY, 'bin/console.php', 'list', '--no-ansi'], $project, $log);
+    $requirements = stringMap($manifest['require'] ?? null, 'require');
+    if (isset($requirements['componenta/app-http'])) {
+        $format = isset($requirements['componenta/templater-app']) ? 'html' : 'json';
+        command([PHP_BINARY, __DIR__ . '/http-smoke.php', $format], $project, $log, environmentOverrides: [
+            'APP_ENV' => 'production', 'APP_DEBUG' => 'false', 'APP_DISCOVERY_SOURCE' => 'false',
+        ]);
+    }
     $composer(['test', '--no-interaction', '--no-ansi', '--', '--colors=never', '--log-junit=' . $junit], $project, $log);
     $tests = junitSummary($junit);
     if ($tests['tests'] <= $tests['skipped'] || $tests['failures'] !== 0 || $tests['errors'] !== 0) {
@@ -108,7 +127,11 @@ function sourcePresetName(string $preset, bool $preferLowest): string
     return $preset . ($preferLowest ? '-source-only-lowest' : '-source-only');
 }
 
-/** Install and build with the same sources already captured by the source gate. */
+/**
+ * Install and build with the same sources already captured by the source gate.
+ * @param list<string> $requirements
+ * @return array{passed:true, sources:array<string, array{version:string,sha:string,snapshotSha256:string}>, ...}
+ */
 function testSourcePreset(
     string $work, string $preset, string $inventoryFile, array $requirements, string $log, bool $preferLowest = false,
 ): array {
@@ -122,28 +145,29 @@ function testSourcePreset(
     command($generator, $work, $log);
     $presetName = sourcePresetName($preset, $preferLowest);
     $project = $work . '/presets/' . $presetName;
-    $composer = static fn (array $args, string $cwd, string $log): array => command(composerCommand(...$args), $cwd, $log);
+    $composer = static fn (array $args, string $cwd, string $log): array =>
+        command(composerCommand(...stringList($args, 'Composer arguments')), $cwd, $log);
     $composer($update, $project, $log);
     $composer(['check-platform-reqs', '--no-interaction', '--no-ansi'], $project, $log);
     $manifest = readJson($project . '/composer.json');
     $lock = readJson($project . '/composer.lock');
-    verifyNativeCqrsLock($lock);
-    $locked = array_column([...$lock['packages'], ...($lock['packages-dev'] ?? [])], null, 'name');
-    $installed = readJson($project . '/vendor/composer/installed.json')['packages'];
-    $snapshots = readJson($work . '/source-lock.json')['sources'];
+    $locked = array_column(verifyNativeCqrsLock($lock), null, 'name');
+    $installed = composerPackages(readJson($project . '/vendor/composer/installed.json'));
+    $snapshots = jsonArray(readJson($work . '/source-lock.json')['sources'] ?? null, 'sources');
     $packages = [];
     foreach ($installed as $package) {
         $name = $package['name'];
         if (!str_starts_with($name, 'componenta/')) {
             continue;
         }
-        $snapshot = $snapshots[$name] ?? throw new RuntimeException('No pinned source for installed package ' . $name . '.');
+        $snapshot = sourceSnapshot($snapshots[$name] ?? null, $name);
         $short = substr($name, strlen('componenta/'));
         $source = realpath($work . '/sources/' . $short);
-        $installation = realpath($project . '/vendor/composer/' . $package['install-path']);
+        $installation = realpath($project . '/vendor/composer/' . jsonString($package['install-path'] ?? null, 'install-path'));
         if (($package['dist']['type'] ?? null) !== 'path' || $source === false || $source !== $installation
             || $package['version'] !== $snapshot['projectedVersion']
             || ($locked[$name]['version'] ?? null) !== $package['version']
+            || !isset($package['dist']['reference'])
             || ($locked[$name]['dist']['reference'] ?? null) !== $package['dist']['reference']) {
             throw new RuntimeException('Expected an installed pinned source for ' . $name . '.');
         }

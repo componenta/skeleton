@@ -13,6 +13,9 @@ require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/presets.php';
 
 /** Exercise the public installer in its own disposable project directory. */
+if (!isset($argv[1], $argv[2])) {
+    throw new InvalidArgumentException('Expected a workspace and preset name.');
+}
 [, $workspace, $preset] = $argv;
 if (!array_key_exists($preset, INTEGRATION_PRESETS)) {
     throw new InvalidArgumentException('Unsupported preset gate.');
@@ -20,6 +23,7 @@ if (!array_key_exists($preset, INTEGRATION_PRESETS)) {
 require $workspace . '/vendor/autoload.php';
 
 $inventory = readJson($argv[3] ?? (__DIR__ . '/sources.json'));
+$sources = inventorySources($inventory);
 $sourceOnly = ($argv[4] ?? null) === '--source-only';
 $preferLowest = ($argv[5] ?? null) === '--prefer-lowest';
 $source = $workspace . '/sources/skeleton';
@@ -40,9 +44,15 @@ $entries = new RecursiveIteratorIterator(
     RecursiveIteratorIterator::SELF_FIRST,
 );
 foreach ($entries as $entry) {
+    if (!$entry instanceof SplFileInfo) {
+        throw new RuntimeException('Invalid preset directory entry.');
+    }
     $path = $target . substr(filesystemPath($entry->getPathname()), strlen($source));
     if ($entry->isLink()) {
-        symlink(readlink($entry->getPathname()), $path);
+        $link = readlink($entry->getPathname());
+        if ($link === false || !symlink($link, $path)) {
+            throw new RuntimeException('Cannot copy preset link ' . $path);
+        }
     } elseif ($entry->isDir()) {
         mkdir($path, 0755, true);
     } else {
@@ -54,21 +64,16 @@ installPreset($target, $preset);
 $generated = verifyPreset($target, $preset);
 $nyholm = 'componenta/http-psr-nyholm';
 if (isset($generated['require'][$nyholm])
-    && $generated['require'][$nyholm] !== readJson($source . '/composer.json')['require'][$nyholm]) {
+    && $generated['require'][$nyholm] !== stringMap(readJson($source . '/composer.json')['require'] ?? null, 'require')[$nyholm]) {
     throw new RuntimeException('The generated preset uses a different Nyholm adapter version than Skeleton.');
 }
 copy($target . '/composer.json', $target . '/composer.generated.json');
 
-$published = presetReleases($inventory['sources']);
+$published = presetReleases($sources);
 if ($sourceOnly) {
-    $requirements = $inventory['sourceOnlyPresets'][$preset]
+    $requirements = sourcePresetRequirements($inventory)[$preset]
         ?? throw new RuntimeException('No source-only configuration for the ' . $preset . ' preset.');
-    foreach ($requirements as $name) {
-        if (!isset($generated['require'][$name], $published[$name])) {
-            throw new RuntimeException('Source-only preset requirement is not a published Installer dependency: ' . $name . '.');
-        }
-        $generated['require'][$name] = $inventory['sources'][$name]['version'];
-    }
+    $generated['require'] = sourceRequirements($generated['require'], $sources, $requirements);
     $published = [];
 }
 foreach ($published as $name => $release) {
@@ -77,9 +82,11 @@ foreach ($published as $name => $release) {
     }
 }
 $workspaceManifest = readJson($workspace . '/composer.json');
+$repositories = jsonArray($workspaceManifest['repositories'] ?? null, 'repositories');
+$repository = jsonArray($repositories[0] ?? null, 'source repository');
 $generated['repositories'] = [[
     'type' => 'path', 'url' => $workspace . '/sources/*',
-    'options' => $workspaceManifest['repositories'][0]['options'],
+    'options' => jsonArray($repository['options'] ?? null, 'source repository options'),
     'exclude' => array_keys($published),
 ]];
 file_put_contents($target . '/composer.json', json_encode($generated, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n");

@@ -2,11 +2,40 @@
 
 declare(strict_types=1);
 
+use Componenta\Error\Context\ErrorContextAttribute;
+use Componenta\Error\Context\HttpContext;
+use Componenta\Error\ErrorOccurrence;
+use Componenta\Error\Renderer\SafeRenderer;
+use Nyholm\Psr7\ServerRequest;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class EntryPointErrorHandlingTest extends TestCase
 {
+    #[DataProvider('errorPages')]
+    public function testInstalledErrorPageUsesTheResolvedStatus(int $status, string $title): void
+    {
+        $template = dirname(__DIR__) . '/stubs/templates/error/500.phtml';
+        $renderer = new SafeRenderer(templatePath: $template);
+        $context = new HttpContext(new ServerRequest('GET', '/'), [ErrorContextAttribute::HTTP_STATUS_CODE => $status]);
+        $error = new ErrorOccurrence(new RuntimeException('private diagnostic'), 'ERR-page');
+
+        $html = $renderer->render($error, $context)->content;
+
+        self::assertStringContainsString("<title>$title</title>", $html);
+        self::assertStringContainsString("<h1>$title</h1>", $html);
+        self::assertStringNotContainsString('private diagnostic', $html);
+    }
+
+    /** @return iterable<string, array{int, string}> */
+    public static function errorPages(): iterable
+    {
+        yield 'forbidden' => [403, '403 Error'];
+        yield 'missing page' => [404, '404 Not Found'];
+        yield 'server error' => [500, '500 Error'];
+        yield 'service unavailable' => [503, '503 Error'];
+    }
+
     #[DataProvider('entryPoints')]
     public function testSuppressedWarningsDoNotAbortBootstrap(string $source, string $target): void
     {
@@ -27,6 +56,7 @@ final class EntryPointErrorHandlingTest extends TestCase
         self::assertStringContainsString('Optional bootstrap probe failed.', $result['log']);
     }
 
+    /** @return array<string, array{string, string}> */
     public static function entryPoints(): array
     {
         return [
@@ -62,10 +92,12 @@ final class EntryPointErrorHandlingTest extends TestCase
             fclose($pipes[1]);
             fclose($pipes[2]);
 
+            $log = is_file($root . '/log/error.log') ? file_get_contents($root . '/log/error.log') : '';
+            self::assertIsString($log);
             return [
                 'code' => proc_close($process),
                 'output' => $output,
-                'log' => is_file($root . '/log/error.log') ? file_get_contents($root . '/log/error.log') : '',
+                'log' => $log,
             ];
         } finally {
             $entries = new RecursiveIteratorIterator(
@@ -73,6 +105,7 @@ final class EntryPointErrorHandlingTest extends TestCase
                 RecursiveIteratorIterator::CHILD_FIRST,
             );
             foreach ($entries as $entry) {
+                /** @var SplFileInfo $entry */
                 $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
             }
             rmdir($root);

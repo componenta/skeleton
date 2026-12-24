@@ -10,6 +10,7 @@ require_once dirname(__DIR__) . '/SourcePackages.php';
 final class ProcessIsolationTest extends TestCase
 {
     private string $root;
+    /** @var array<string, string|false> */
     private array $environment = [];
 
     protected function setUp(): void
@@ -29,6 +30,7 @@ final class ProcessIsolationTest extends TestCase
             RecursiveIteratorIterator::CHILD_FIRST,
         );
         foreach ($entries as $entry) {
+            /** @var SplFileInfo $entry */
             $path = $entry->getPathname();
             if ($entry->isDir() && !$entry->isLink()) {
                 rmdir($path);
@@ -93,13 +95,13 @@ final class ProcessIsolationTest extends TestCase
         ), $path, $this->root . '/composer.log', false);
 
         self::assertSame(0, $result['exitCode'], $result['output']);
-        $config = readJson($path . '/composer.lock')['packages'][0];
+        $config = composerPackages(readJson($path . '/composer.lock'))[0];
         self::assertSame('componenta/config', $config['name']);
         self::assertSame('4.1.0', $config['version']);
-        self::assertSame(['php' => '^8.4'], $config['require']);
-        self::assertSame($ref, $config['dist']['reference']);
-        self::assertSame('https://api.github.com/repos/componenta/config/zipball/' . $ref, $config['dist']['url']);
-        self::assertContains(['packagist.org' => false], readJson($manifest)['repositories']);
+        self::assertSame(['php' => '^8.4'], $config['require'] ?? null);
+        self::assertSame($ref, $config['dist']['reference'] ?? null);
+        self::assertSame('https://api.github.com/repos/componenta/config/zipball/' . $ref, $config['dist']['url'] ?? null);
+        self::assertContains(['packagist.org' => false], jsonArray(readJson($manifest)['repositories'], 'repositories'));
     }
 
     public function testSourcePackagesKeepNamedPathRepositoriesAndTheCheckoutVersion(): void
@@ -114,7 +116,7 @@ final class ProcessIsolationTest extends TestCase
             static fn (string $url): string => '{"name":"componenta/config"}',
         );
 
-        self::assertSame($checkout, readJson($path)['repositories']['checkout']);
+        self::assertSame($checkout, jsonArray(readJson($path)['repositories'], 'repositories')['checkout']);
     }
 
     public function testSourcePackageMismatchDoesNotPartiallyRewriteTheProject(): void
@@ -146,6 +148,46 @@ final class ProcessIsolationTest extends TestCase
             $path, ['componenta/config' => ['version' => '4.1.0', 'ref' => 'main']], ['config'],
             static fn (string $url): string => '{"name":"componenta/config"}',
         );
+    }
+
+    public function testSplitRepositoriesMustCoverTransitiveDependenciesOfTheLocalApplication(): void
+    {
+        $base = $this->root . '/queue-app/integration/ecosystem';
+        mkdir($base, 0700, true);
+        $inventory = [
+            'sources' => [
+                'componenta/queue-app' => ['version' => '1.1.0'],
+                'componenta/caster' => ['version' => '1.1.0'],
+                'componenta/array' => ['version' => '1.1.0'],
+            ],
+            'integrationProjects' => [['project' => 'queue-app', 'directory' => 'integration/ecosystem']],
+        ];
+        $packages = [
+            'componenta/queue-app' => ['require' => ['componenta/caster' => '^1.0']],
+            'componenta/caster' => ['require' => ['componenta/array' => '^1.1']],
+            'componenta/array' => [],
+        ];
+        $manifest = [
+            'require' => ['componenta/queue-app' => '^1.0'],
+            'repositories' => [
+                ['type' => 'path', 'url' => '../..', 'only' => ['componenta/queue-app'],
+                    'options' => ['versions' => ['componenta/queue-app' => '1.1.0']]],
+                ['type' => 'path', 'url' => '../../../queue-dependencies/*', 'only' => ['componenta/caster'],
+                    'options' => ['versions' => ['componenta/caster' => '1.1.0']]],
+            ],
+        ];
+        writeJson($base . '/composer.json', $manifest);
+        try {
+            syncIntegrationVersions($this->root, $inventory, $packages);
+            self::fail('A missing local dependency must fail before Composer can use a published release.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('componenta/array', $error->getMessage());
+        }
+
+        $manifest['repositories'][1]['only'][] = 'componenta/array';
+        $manifest['repositories'][1]['options']['versions']['componenta/array'] = '1.1.0';
+        writeJson($base . '/composer.json', $manifest);
+        syncIntegrationVersions($this->root, $inventory, $packages);
     }
 
     public function testCheckingStaleIntegrationVersionsDoesNotRewriteTheManifest(): void
@@ -188,7 +230,10 @@ final class ProcessIsolationTest extends TestCase
         self::assertSame(0, $write['exitCode'], $write['output']);
         $manifest['repositories'][1]['options']['versions'] = ['componenta/config' => '4.1.0'];
         self::assertJsonStringEqualsJsonFile($path, json_encode($manifest, JSON_THROW_ON_ERROR));
-        self::assertInstanceOf(stdClass::class, json_decode(file_get_contents($path))->extra->{'empty-config'});
+        $written = json_decode(readContents($path), flags: JSON_THROW_ON_ERROR);
+        self::assertInstanceOf(stdClass::class, $written);
+        self::assertInstanceOf(stdClass::class, $written->extra);
+        self::assertInstanceOf(stdClass::class, $written->extra->{'empty-config'});
         $check = command($cli, $this->root, $log, false);
         self::assertSame(0, $check['exitCode'], $check['output']);
     }
@@ -278,6 +323,7 @@ final class ProcessIsolationTest extends TestCase
         ], $repository, $this->root . '/worktree.log');
         self::assertFileExists($source . '/.git');
         $cwd = getcwd();
+        self::assertIsString($cwd);
         chdir($source);
         try {
             $linked = @symlink('Original.php', $source . '/InternalLink.php');
@@ -323,6 +369,7 @@ final class ProcessIsolationTest extends TestCase
             self::assertSame(realpath($vendor . '/composer'), realpath($link));
             self::assertFileExists($link . '/autoload_files.php');
             $metadata = require $link . '/autoload_files.php';
+            self::assertIsArray($metadata);
             self::assertSame(realpath($vendor . '/composer'), $metadata['origin']);
             self::assertDirectoryDoesNotExist($componenta);
 
@@ -354,6 +401,7 @@ final class ProcessIsolationTest extends TestCase
         }
     }
 
+    /** @param array<string, string> $require */
     private function composerProject(string $name, array $require = []): string
     {
         $path = $this->root . '/' . $name;

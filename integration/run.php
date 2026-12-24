@@ -21,16 +21,14 @@ $work = null;
 $workspaceCreated = false;
 $report = ['startedAt' => gmdate(DATE_ATOM), 'php' => PHP_VERSION, 'status' => 'preparing', 'suites' => [], 'checks' => [], 'presets' => []];
 try {
-    if (PHP_VERSION_ID < 80513) {
-        throw new RuntimeException('PHP 8.5.13 or newer is required.');
-    }
-    $options = getopt('', ['sources:', 'inventory:', 'work:', 'source-presets-lowest', 'help']);
+    requireIntegrationPhp(PHP_VERSION_ID);
+    $options = cliOptions(['sources:', 'inventory:', 'work:', 'source-presets-lowest', 'help']);
     if (isset($options['help'])) {
         echo "Usage: php integration/run.php [--sources=/absolute/path/to/repos [--inventory=/path/to/sources.json]] [--work=/new/workspace] [--source-presets-lowest]\n";
         exit(0);
     }
     $local = isset($options['sources']) ? realpath($options['sources']) : null;
-    if (isset($options['sources']) && ($local === false || !is_dir($local))) {
+    if ($local === false || ($local !== null && !is_dir($local))) {
         throw new RuntimeException('Local source directory does not exist.');
     }
     if ($local === null && isset($options['inventory'])) {
@@ -42,16 +40,18 @@ try {
         throw new RuntimeException('Source inventory does not exist: ' . $inventoryPath);
     }
     $inventory = readJson($inventoryFile);
-    $publishedPresets = presetReleases($inventory['sources']);
+    $rawSources = jsonArray($inventory['sources'] ?? null, 'sources');
     $report['inventorySha256'] = hash_file('sha256', $inventoryFile);
     $work = newWorkspacePath($options['work'] ?? (__DIR__ . '/.work/' . gmdate('Ymd-His') . '-' . bin2hex(random_bytes(4))));
     if ($local !== null) {
         // A sources directory may contain aliases to checkouts elsewhere. Protect
         // each physical input root before creating even the workspace log directory.
         $sourceRoots = [$local];
-        foreach ($inventory['sources'] as $name => $spec) {
+        foreach ($rawSources as $name => $value) {
+            $name = jsonString($name, 'source name');
+            $spec = jsonArray($value, $name);
             $short = substr($name, strlen('componenta/'));
-            $directory = $spec['directory'] ?? $short;
+            $directory = jsonString($spec['directory'] ?? $short, "$name.directory");
             if (preg_match('/\A[a-z0-9][a-z0-9-]*\z/D', $directory) !== 1) {
                 throw new RuntimeException('Invalid local directory in inventory for ' . $name);
             }
@@ -69,6 +69,14 @@ try {
             }
         }
     }
+    $sources = inventorySources($inventory);
+    $publishedPresets = presetReleases($sources);
+    $sourcePresets = sourcePresetRequirements($inventory);
+    $extraSuites = [];
+    foreach (jsonArray($inventory['extraSuites'] ?? [], 'extraSuites') as $entry) {
+        $extraSuites[] = testSuite(jsonArray($entry, 'extra suite'));
+    }
+
     directory($work . '/logs');
     $workspaceCreated = true;
     echo 'Workspace: ' . $work . "\n";
@@ -79,11 +87,11 @@ try {
         throw new RuntimeException('Set COMPONENTA_REPOSITORY and COMPONENTA_REVISION together.');
     }
     $overridePackage = $overrideRepo;
-    if ($overrideRepo !== null && !isset($inventory['sources'][$overrideRepo])) {
-        $overridePackage = array_find_key($inventory['sources'], static fn (array $source): bool =>
+    if ($overrideRepo !== null && !isset($sources[$overrideRepo])) {
+        $overridePackage = array_find_key($sources, static fn (array $source): bool =>
             ($source['repository'] ?? null) === $overrideRepo);
     }
-    if ($overrideRepo !== null && ($overridePackage === null || !validRef($overrideRef))) {
+    if ($overrideRepo !== null && ($overridePackage === null || $overrideRef === null || !validRef($overrideRef))) {
         throw new RuntimeException('Caller repository or revision is not in the allowed source inventory.');
     }
     if ($local !== null && $overrideRepo !== null) {
@@ -91,7 +99,7 @@ try {
     }
     $manifests = [];
     $sourceLock = ['format' => 1, 'mode' => $local !== null ? 'local-copy' : 'remote', 'sources' => []];
-    foreach ($inventory['sources'] as $name => $spec) {
+    foreach ($sources as $name => $spec) {
         $repository = $spec['repository'] ?? $name;
         if (preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $name) !== 1
             || preg_match('~\Acomponenta/[a-z0-9][a-z0-9-]*\z~D', $repository) !== 1
@@ -125,30 +133,44 @@ try {
 
     syncIntegrationVersions($work . '/sources', $inventory, $manifests);
 
-    $constraints = [];
-    $add = static function (array $requirements) use (&$constraints): void {
-        foreach ($requirements as $name => $constraint) {
-            $constraints[$name][] = $constraint;
-        }
-    };
-    $add($inventory['tools']);
-    $add($manifests['componenta/skeleton']['require']);
+    // The pooled suites share a single runner. Native suites install their own dev tools.
+    $runners = PHP_VERSION_ID >= 80600
+        ? stringMap($inventory['testTools86'] ?? [], 'testTools86')
+        : [];
+    if (array_diff(array_keys($runners), ['pestphp/pest', 'phpunit/phpunit']) !== []) {
+        throw new RuntimeException('Only Pest and PHPUnit can be selected as shared test tools.');
+    }
+    $groups = [$runners + stringMap($inventory['tools'] ?? null, 'tools')];
+    // The root project uses the default Web preset. Use its source candidates in the shared graph.
+    $groups[] = sourceRequirements(
+        stringMap($manifests['componenta/skeleton']['require'] ?? null, 'skeleton.require'),
+        $sources,
+        $sourcePresets['web'] ?? [],
+    );
     $versions = [];
-    foreach ($inventory['sources'] as $name => $spec) {
+    foreach ($sources as $name => $spec) {
         $versions[$name] = $spec['version'];
         // Every inventoried library is installed at its declared projected version;
         // Composer still checks all of its real require/conflict constraints.
         if ($name !== 'componenta/skeleton') {
-            $add([$name => $spec['version']]);
+            $groups[] = [$name => $spec['version']];
         }
         if (isset($spec['test']) && !($spec['test']['nativeComposer'] ?? false)) {
-            $add($manifests[$name]['require-dev'] ?? []);
+            $groups[] = array_diff_key(stringMap($manifests[$name]['require-dev'] ?? [], "$name.require-dev"), $runners);
         }
     }
-    foreach ($inventory['extraSuites'] ?? [] as $suite) {
+    foreach ($extraSuites as $suite) {
         $manifest = readJson($work . '/sources/' . $suite['project'] . '/' . $suite['directory'] . '/composer.json');
-        $add($manifest['require'] ?? []);
-        $add($manifest['require-dev'] ?? []);
+        $groups[] = stringMap($manifest['require'] ?? [], 'require');
+        if (!($suite['nativeComposer'] ?? false)) {
+            $groups[] = array_diff_key(stringMap($manifest['require-dev'] ?? [], 'require-dev'), $runners);
+        }
+    }
+    $constraints = [];
+    foreach ($groups as $group) {
+        foreach ($group as $name => $constraint) {
+            $constraints[$name][] = $constraint;
+        }
     }
     $requirements = array_map(intersection(...), $constraints);
     ksort($requirements);
@@ -170,21 +192,20 @@ try {
     command(composerCommand('update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts'), $work, $composerLog);
     command(composerCommand('check-platform-reqs', '--no-interaction'), $work, $composerLog);
     $lock = readJson($work . '/composer.lock');
-    verifyNativeCqrsLock($lock);
-    $report['installedPackages'] = count($lock['packages']) + count($lock['packages-dev'] ?? []);
+    $report['installedPackages'] = count(verifyNativeCqrsLock($lock));
     $report['composerLockSha256'] = hash_file('sha256', $work . '/composer.lock');
     $report['sourceLockSha256'] = hash_file('sha256', $work . '/source-lock.json');
     $report['status'] = 'testing';
     writeJson($work . '/report.json', $report);
 
     $suites = [];
-    foreach ($inventory['sources'] as $name => $spec) {
+    foreach ($sources as $name => $spec) {
         if (isset($spec['test'])) {
             $short = substr($name, strlen('componenta/'));
-            $suites[] = ['name' => $short, 'project' => $short, 'directory' => ''] + $spec['test'];
+            $suites[] = testSuite(['name' => $short, 'project' => $short, 'directory' => ''] + $spec['test']);
         }
     }
-    $suites = [...$suites, ...($inventory['extraSuites'] ?? [])];
+    $suites = [...$suites, ...$extraSuites];
     foreach ($suites as $suite) {
         $base = $work . '/sources/' . $suite['project'];
         $project = $base . ($suite['directory'] === '' ? '' : '/' . $suite['directory']);
@@ -192,7 +213,8 @@ try {
         if ($project !== $base) {
             $entries[] = ['root' => $project, 'manifest' => readJson($project . '/composer.json')];
         }
-        $nativeComposer = ($suite['nativeComposer'] ?? false) === true;
+        $nativeComposer = $suite['nativeComposer'];
+        $nativeLockPath = $work . '/native-locks/' . $suite['name'] . '.json';
         if ($nativeComposer) {
             if ($project !== $base) {
                 throw new RuntimeException('Native Composer mode requires a package-root test suite.');
@@ -204,20 +226,22 @@ try {
                 'url' => '../*',
                 'options' => ['symlink' => true, 'versions' => $versions],
             ];
+            $rootName = 'componenta/' . $suite['project'];
+            $nativeEnvironment = ['COMPOSER_ROOT_VERSION' => $versions[$rootName]];
             $nativeLog = $work . '/logs/' . $suite['name'] . '-composer.log';
             command(composerCommand(
                 'config', 'repositories.componenta-sources',
                 json_encode($projectRepository, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
-            ), $project, $nativeLog);
+            ), $project, $nativeLog, environmentOverrides: $nativeEnvironment);
             command(composerCommand(
                 'update', '--no-interaction', '--no-progress', '--prefer-dist', '--no-scripts',
-            ), $project, $nativeLog);
-            command(composerCommand('check-platform-reqs', '--no-interaction'), $project, $nativeLog);
-            $nativeLockPath = $work . '/native-locks/' . $suite['name'] . '.json';
+            ), $project, $nativeLog, environmentOverrides: $nativeEnvironment);
+            command(composerCommand('check-platform-reqs', '--no-interaction'), $project, $nativeLog, environmentOverrides: $nativeEnvironment);
             directory(dirname($nativeLockPath));
             $nativeLock = readJson($project . '/composer.lock');
-            verifyNativeCqrsLock($nativeLock);
-            foreach (array_merge($nativeLock['packages'], $nativeLock['packages-dev'] ?? []) as $nativePackage) {
+            $nativePackages = verifyNativeCqrsLock($nativeLock);
+            verifyNativeRoot($project, $rootName, $versions[$rootName]);
+            foreach ($nativePackages as $nativePackage) {
                 $name = $nativePackage['name'];
                 if (isset($versions[$name]) && $nativePackage['version'] !== $versions[$name]) {
                     throw new RuntimeException('Native test bootstrap selected another source version: ' . $name);
@@ -234,8 +258,13 @@ try {
         $phpunitVendor = $nativeComposer ? $project . '/vendor' : $work . '/vendor';
         $binary = $suite['runner'] === 'pest'
             ? $project . '/vendor/pestphp/pest/bin/pest'
-            : $phpunitVendor . '/phpunit/phpunit/phpunit';
-        $argv = [PHP_BINARY, $binary, ...($suite['args'] ?? []), '--colors=never', '--log-junit=' . $junit];
+            : $phpunitVendor . '/bin/phpunit';
+        $argv = [PHP_BINARY, $binary, ...$suite['args'], '--colors=never', '--display-warnings', '--fail-on-warning',
+            '--fail-on-phpunit-warning', '--fail-on-risky', '--log-junit=' . $junit];
+        if (!$nativeComposer && $suite['runner'] === 'pest' && isset($runners['pestphp/pest'])) {
+            // Pest 5 locates its project at the shared Composer root.
+            $argv[] = '--test-directory=' . substr($project, strlen($work) + 1) . '/tests';
+        }
         echo 'Testing ' . $suite['name'] . "...\n";
         $started = microtime(true);
         $result = command($argv, $project, $log, false);
@@ -256,15 +285,23 @@ try {
         }
         writeJson($work . '/report.json', $report);
     }
-    foreach ($inventory['checks'] ?? [] as $check) {
-        $log = $work . '/logs/' . $check['name'] . '.log';
-        echo 'Checking ' . $check['name'] . "...\n";
-        $result = command([PHP_BINARY, $work . '/vendor/' . $check['binary'], ...$check['args']], $work . '/sources/' . $check['project'], $log, false);
-        $report['checks'][$check['name']] = ['passed' => $result['exitCode'] === 0, 'exitCode' => $result['exitCode']];
+    foreach (jsonArray($inventory['checks'] ?? [], 'checks') as $item) {
+        $check = jsonArray($item, 'check');
+        $name = jsonString($check['name'] ?? null, 'check.name');
+        $project = jsonString($check['project'] ?? null, "$name.project");
+        $binary = jsonString($check['binary'] ?? null, "$name.binary");
+        $args = stringList($check['args'] ?? [], "$name.args");
+        $log = $work . '/logs/' . $name . '.log';
+        echo 'Checking ' . $name . "...\n";
+        $temp = $work . '/tmp/' . $name;
+        directory($temp);
+        $result = command([PHP_BINARY, $work . '/vendor/' . $binary, ...$args], $work . '/sources/' . $project, $log, false,
+            ['TMP' => $temp, 'TEMP' => $temp, 'TMPDIR' => $temp]);
+        $report['checks'][$name] = ['passed' => $result['exitCode'] === 0, 'exitCode' => $result['exitCode']];
         echo $result['output'] . "\n";
         writeJson($work . '/report.json', $report);
     }
-    foreach ($inventory['presets'] ?? [] as $preset) {
+    foreach (stringList($inventory['presets'] ?? [], 'presets') as $preset) {
         $log = $work . '/logs/preset-' . $preset . '.log';
         echo 'Resolving actual Installer output for ' . $preset . "...\n";
         try {
@@ -272,9 +309,9 @@ try {
             $project = $work . '/presets/' . $preset;
             command(composerCommand('update', '--no-install', '--no-plugins', '--no-scripts', '--no-progress', '--no-interaction'), $project, $log);
             $lock = readJson($project . '/composer.lock');
-            verifyNativeCqrsLock($lock);
+            $resolved = verifyNativeCqrsLock($lock);
             $published = [];
-            foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+            foreach ($resolved as $package) {
                 if (isset($publishedPresets[$package['name']])) {
                     $dist = $package['dist'] ?? [];
                     if (($dist['type'] ?? null) !== 'zip' || !str_starts_with($dist['url'] ?? '', 'https://')) {
@@ -283,10 +320,10 @@ try {
                     $published[$package['name']] = ['version' => $package['version'], 'reference' => $dist['reference'] ?? null];
                 }
             }
-            verifyPlannedReleaseVersions($published, $inventory['sources']);
-            verifyPlannedReleaseReferences($published, $inventory['sources']);
+            verifyPlannedReleaseVersions($published, $sources);
+            verifyPlannedReleaseReferences($published, $sources);
             $report['presets'][$preset] = [
-                'passed' => true, 'packages' => count($lock['packages']), 'developmentPackages' => count($lock['packages-dev'] ?? []),
+                'passed' => true, 'packages' => count(composerPackages($lock)), 'developmentPackages' => count(composerPackages($lock, 'packages-dev')),
                 'publishedReleases' => $published,
                 'generatedManifestSha256' => hash_file('sha256', $project . '/composer.generated.json'),
                 'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),
@@ -304,7 +341,7 @@ try {
     $sourcePresetsPassed = true;
     foreach ($sourcePresetModes as $reportKey => $preferLowest) {
         $report[$reportKey] = [];
-        foreach ($inventory['sourceOnlyPresets'] ?? [] as $preset => $requirements) {
+        foreach ($sourcePresets as $preset => $requirements) {
             $name = sourcePresetName($preset, $preferLowest);
             $log = $work . '/logs/' . $name . '.log';
             echo 'Building ' . $name . " with source candidates...\n";
@@ -332,7 +369,7 @@ try {
     $report['status'] = 'failed';
     $report['error'] = $error->getMessage();
     $report['finishedAt'] = gmdate(DATE_ATOM);
-    if ($workspaceCreated) {
+    if ($workspaceCreated && $work !== null) {
         writeJson($work . '/report.json', $report);
     }
     fwrite(STDERR, $error->getMessage() . "\n");

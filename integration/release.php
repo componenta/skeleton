@@ -17,18 +17,23 @@ function stableVersion(string $version): bool
     return preg_match('/\Av?(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\z/D', $version) === 1;
 }
 
-/** @return array<string, array> */
+/**
+ * @param array<array-key, mixed> $lock
+ * @param array<array-key, mixed> $installed
+ * @param array<array-key, mixed>|null $catalog
+ * @return array<string, array{version:string, reference:?string}>
+ */
 function verifyReleaseLock(array $lock, array $installed, ?array $catalog): array
 {
-    verifyNativeCqrsLock($lock);
+    $packages = verifyNativeCqrsLock($lock);
     if ($catalog === null && (($lock['minimum-stability'] ?? 'stable') !== 'stable'
         || ($lock['stability-flags'] ?? []) !== [] || ($lock['aliases'] ?? []) !== [])) {
         throw new RuntimeException('Expected Composer to resolve the published graph at stable stability without aliases.');
     }
 
-    $installations = array_column($installed['packages'], null, 'name');
+    $installations = array_column(composerPackages($installed), null, 'name');
     $selected = [];
-    foreach ([...$lock['packages'], ...($lock['packages-dev'] ?? [])] as $package) {
+    foreach ($packages as $package) {
         $name = $package['name'];
         if (!str_starts_with($name, 'componenta/')) {
             continue;
@@ -45,8 +50,8 @@ function verifyReleaseLock(array $lock, array $installed, ?array $catalog): arra
             throw new RuntimeException('Composer did not install the locked ZIP for ' . $name . ' ' . $version);
         }
         if ($catalog !== null) {
-            $expected = $catalog[$name][$version]['dist'] ?? null;
-            if ($expected === null || ($dist['reference'] ?? null) !== ($expected['reference'] ?? null)
+            $expected = catalogDist($catalog, $name, $version);
+            if (($dist['reference'] ?? null) !== ($expected['reference'] ?? null)
                 || $dist['url'] !== ($expected['url'] ?? null)
                 || ($dist['shasum'] ?? null) !== ($expected['shasum'] ?? null)) {
                 throw new RuntimeException('Composer lock differs from catalog for ' . $name . ' ' . $version);
@@ -60,14 +65,24 @@ function verifyReleaseLock(array $lock, array $installed, ?array $catalog): arra
     return $selected;
 }
 
+/**
+ * @param array<array-key, mixed> $catalog
+ * @return array<array-key, mixed>
+ */
+function catalogDist(array $catalog, string $name, string $version): array
+{
+    $versions = jsonArray($catalog[$name] ?? null, $name);
+    $package = jsonArray($versions[$version] ?? null, "$name $version");
+
+    return jsonArray($package['dist'] ?? null, "$name $version dist");
+}
+
 $work = null;
 $workspaceCreated = false;
 $report = ['startedAt' => gmdate(DATE_ATOM), 'php' => PHP_VERSION, 'status' => 'preparing', 'presets' => []];
 try {
-    if (PHP_VERSION_ID < 80513) {
-        throw new RuntimeException('PHP 8.5.13 or newer is required.');
-    }
-    $options = getopt('', ['version:', 'catalog:', 'inventory:', 'work:', 'prefer-lowest', 'help']);
+    requireIntegrationPhp(PHP_VERSION_ID);
+    $options = cliOptions(['version:', 'catalog:', 'inventory:', 'work:', 'prefer-lowest', 'help']);
     if (isset($options['help'])) {
         echo "Usage: php integration/release.php --version=X.Y.Z [--catalog=/path/to/packages.json] [--inventory=/path/to/sources.json] [--work=/new/absolute/directory] [--prefer-lowest]\n";
         exit(0);
@@ -83,7 +98,7 @@ try {
         if (($inventory['format'] ?? null) !== 1 || !is_array($inventory['sources'] ?? null)) {
             throw new RuntimeException('--inventory must point to a format 1 integration sources.json.');
         }
-        $planned = $inventory['sources'];
+        $planned = inventorySources($inventory);
         verifyPlannedReleaseVersions(['componenta/skeleton' => ['version' => $version]], $planned);
         $report['releaseInventorySha256'] = hash_file('sha256', $options['inventory']);
     }
@@ -94,10 +109,15 @@ try {
         if ($catalogPath === false || basename($catalogPath) !== 'packages.json') {
             throw new RuntimeException('--catalog must point to a Composer repository packages.json.');
         }
-        $catalog = readJson($catalogPath)['packages'];
-        $rootDist = $catalog['componenta/skeleton'][$version]['dist'] ?? null;
+        $catalog = jsonArray(readJson($catalogPath)['packages'] ?? null, 'catalog.packages');
+        $rootDist = catalogDist($catalog, 'componenta/skeleton', $version);
         if (($rootDist['type'] ?? null) !== 'zip' || ($rootDist['shasum'] ?? '') === '') {
             throw new RuntimeException('Catalog must contain the requested Skeleton ZIP and its checksum.');
+        }
+        if ($planned !== null) {
+            verifyPlannedReleaseReferences([
+                'componenta/skeleton' => ['reference' => jsonString($rootDist['reference'] ?? null, 'Skeleton ZIP reference')],
+            ], $planned);
         }
         $catalogDirectory = filesystemPath(dirname($catalogPath));
         $repositoryUrl = (preg_match('/\A[A-Z]:\//iD', $catalogDirectory) === 1 ? 'file:///' : 'file://') . $catalogDirectory;
@@ -125,12 +145,16 @@ try {
     }
     $environment = ['COMPOSER_HOME' => $home];
     $composer = static fn (array $args, string $cwd, string $log): array =>
-        command(composerCommand(...$args), $cwd, $log, environmentOverrides: $environment);
+        command(composerCommand(...stringList($args, 'Composer arguments')), $cwd, $log, environmentOverrides: $environment);
     $report['composer'] = trim($composer(['--version', '--no-ansi'], $work, $work . '/logs/composer.log')['output']);
 
     $phar = getenv('COMPONENTA_COMPOSER_PHAR');
     if ($phar !== false && $phar !== '') {
-        $composerAutoload = 'phar://' . filesystemPath(realpath($phar)) . '/vendor/autoload.php';
+        $pharPath = realpath($phar);
+        if ($pharPath === false) {
+            throw new RuntimeException('Cannot locate Composer PHAR.');
+        }
+        $composerAutoload = 'phar://' . filesystemPath($pharPath) . '/vendor/autoload.php';
     } else {
         $tools = $work . '/tools';
         directory($tools);
@@ -165,9 +189,7 @@ try {
             $selected = verifyReleaseLock($lock, $installed, $catalog);
             if ($planned !== null) {
                 verifyPlannedReleaseVersions($selected, $planned);
-                if ($catalog === null) {
-                    verifyPlannedReleaseReferences($selected, $planned);
-                }
+                verifyPlannedReleaseReferences($selected, $planned);
             }
             foreach (array_keys($manifest['require']) as $name) {
                 if (str_starts_with($name, 'componenta/') && !isset($selected[$name])) {
@@ -177,8 +199,8 @@ try {
             $application = testInstalledPreset($project, $manifest, $composer, $log, $work . '/logs/' . $preset . '.xml');
             $report['presets'][$preset] = [
                 'passed' => true,
-                'packages' => count($lock['packages']),
-                'developmentPackages' => count($lock['packages-dev'] ?? []),
+                'packages' => count(composerPackages($lock)),
+                'developmentPackages' => count(composerPackages($lock, 'packages-dev')),
                 'componentaPackages' => $selected,
                 ...$application,
                 'composerLockSha256' => hash_file('sha256', $project . '/composer.lock'),

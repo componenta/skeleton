@@ -71,7 +71,7 @@ try {
 }
 
 /**
- * @return array<string, mixed>
+ * @return array<array-key, mixed>
  */
 function decodeJsonFile(string $path): array
 {
@@ -91,7 +91,7 @@ function decodeJsonFile(string $path): array
 }
 
 /**
- * @param array<string, mixed> $composer
+ * @param array<array-key, mixed> $composer
  */
 function assertNoCustomRepositories(array $composer): void
 {
@@ -103,7 +103,8 @@ function assertNoCustomRepositories(array $composer): void
 }
 
 /**
- * @return array<string, mixed>
+ * @param ReflectionClass<Installer> $reflection
+ * @return array<array-key, mixed>
  */
 function privateArrayConstant(ReflectionClass $reflection, string $name): array
 {
@@ -123,6 +124,7 @@ function privateArrayConstant(ReflectionClass $reflection, string $name): array
 }
 
 /**
+ * @param ReflectionClass<Installer> $reflection
  * @return list<string>
  */
 function privateStringListConstant(ReflectionClass $reflection, string $name): array
@@ -139,12 +141,11 @@ function privateStringListConstant(ReflectionClass $reflection, string $name): a
         }
     }
 
-    /** @var list<string> $value */
     return $value;
 }
 
 /**
- * @param array<string, mixed> $versions
+ * @param array<array-key, mixed> $versions
  * @param array<string, list<string>> $groups
  * @param array<string, string> $integrationPackages
  */
@@ -186,8 +187,8 @@ function assertCompleteVersionMap(array $versions, array $groups, array $integra
 }
 
 /**
- * @param array<string, mixed> $composer
- * @param array<string, mixed> $versions
+ * @param array<array-key, mixed> $composer
+ * @param array<array-key, mixed> $versions
  */
 function assertRootConstraintsMatchInstaller(array $composer, array $versions): void
 {
@@ -208,7 +209,7 @@ function assertRootConstraintsMatchInstaller(array $composer, array $versions): 
                 '%s (composer: %s; installer: %s)',
                 $package,
                 is_string($constraint) ? $constraint : get_debug_type($constraint),
-                (string) $versions[$package],
+                is_string($versions[$package]) ? $versions[$package] : get_debug_type($versions[$package]),
             );
         }
     }
@@ -222,7 +223,7 @@ function assertRootConstraintsMatchInstaller(array $composer, array $versions): 
 }
 
 /**
- * @param array<string, mixed> $versions
+ * @param array<array-key, mixed> $versions
  * @param array<string, list<string>> $groups
  * @param array<string, string> $integrationPackages
  */
@@ -379,6 +380,9 @@ function removeDirectoryTree(string $directory): void
     );
 
     foreach ($iterator as $item) {
+        if (!$item instanceof SplFileInfo) {
+            throw new RuntimeException('Invalid temporary directory entry.');
+        }
         $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
     }
 
