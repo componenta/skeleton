@@ -310,8 +310,8 @@
             }
         },
         "componenta/cqrs": {
-            "ref": "f85de03affc924a41fe83e15f5592dc05d432d47",
-            "version": "5.0.1",
+            "ref": "ae94d2dfe8ac960eb8a7256ad12ada1075e1b29f",
+            "version": "5.0.2",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -969,8 +969,8 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "1f2c78598916ae3aee7b8b5a3c21b5ed05386474",
-            "version": "1.1.0",
+            "ref": "9424784d971b6179e1038c154068e187889bbc12",
+            "version": "1.1.1",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1141,7 +1141,7 @@
         },
         "componenta/skeleton": {
             "ref": "5f7309cb668e82ea39394e4e37094dd99b8d1a5d",
-            "version": "6.1.0",
+            "version": "6.1.1",
             "test": {
                 "runner": "phpunit",
                 "args": [
