@@ -887,7 +887,7 @@
             }
         },
         "componenta/number": {
-            "ref": "82ed52285aa56467688ac6d32688c2d45f77c56c",
+            "ref": "59a5566c08d493bfa3c0472623816d4c192f3d5a",
             "version": "1.2.0",
             "test": {
                 "runner": "pest",
@@ -969,7 +969,7 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "9f2436084087e0237653b95625b28022614d12c1",
+            "ref": "f92a0728a4266067430b9ee64a7d257d89008817",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
