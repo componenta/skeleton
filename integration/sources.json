@@ -47,7 +47,7 @@
             }
         },
         "componenta/app-roadrunner": {
-            "ref": "216a34364bdab5345f415c9517265487760b9b0b",
+            "ref": "e9046f06e83896141431770e576b0708f2b143a5",
             "version": "4.0.3",
             "test": {
                 "runner": "pest",
@@ -310,7 +310,7 @@
             }
         },
         "componenta/cqrs": {
-            "ref": "d39f66156b3ff8721a37a4f2275c0d9626a0f023",
+            "ref": "f85de03affc924a41fe83e15f5592dc05d432d47",
             "version": "5.0.1",
             "test": {
                 "runner": "pest",
@@ -425,7 +425,7 @@
             }
         },
         "componenta/di": {
-            "ref": "c18ae1dc4800c6a7e151982021aa768682820d7d",
+            "ref": "73ea7494b566ad770d08778dd017982dff30d8c2",
             "version": "6.1.0",
             "test": {
                 "runner": "pest",
@@ -582,7 +582,7 @@
             }
         },
         "componenta/http-cache": {
-            "ref": "3f128f6d3e2aabbb978419b6ac9eab4fb962e3ee",
+            "ref": "253855f32cfda5f1eea03d554b58a2831fcedb95",
             "version": "2.0.1",
             "test": {
                 "runner": "phpunit",
@@ -969,7 +969,7 @@
             }
         },
         "componenta/queue-app": {
-            "ref": "9adbec99450b5ae02648d1e724dde43c6c81356e",
+            "ref": "7f506d785fea2a140888a5f56c0e0a5664febb22",
             "version": "1.1.0",
             "test": {
                 "runner": "pest",
