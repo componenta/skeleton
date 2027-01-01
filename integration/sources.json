@@ -1086,8 +1086,8 @@
             }
         },
         "componenta/router": {
-            "ref": "f685612ad8dcc994ffd3b59e730f3f10198b987f",
-            "version": "4.1.0",
+            "ref": "9dba30f76a4ebab6c1ad16e27fe2c2eda28572e3",
+            "version": "4.1.3",
             "test": {
                 "runner": "pest",
                 "args": [
@@ -1097,8 +1097,8 @@
             }
         },
         "componenta/router-app": {
-            "ref": "5a9eb2808af6f61fde0ffeec9a46072c1799a2ce",
-            "version": "6.1.0",
+            "ref": "3491ee918bdca30bf6315918c507470f030f1842",
+            "version": "6.1.1",
             "test": {
                 "runner": "pest",
                 "args": [
