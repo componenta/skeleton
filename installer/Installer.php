@@ -216,7 +216,7 @@ ENV;
         'componenta/router' => '^4.1',
         'componenta/router-app' => '^6.1',
         'componenta/templater-app' => '^1.4',
-        'componenta/websocket-app' => '^3.0.1',
+        'componenta/websocket-app' => '^3.1',
         'pestphp/pest' => '^4.7 || ^5.5',
         'phpunit/phpunit' => '^12.0 || ^13.4.7',
         'psr/container' => '^2.0',
